@@ -539,15 +539,34 @@ async function pairedScenario({ label, stubVersion, profileDir, log }) {
           }
         }, method);
       const connect = () => ask('eth_requestAccounts');
+      // The next page that is, or turns into, the pairing page. Chromium may
+      // announce a window the worker opens before its first navigation commits,
+      // so a page whose URL is still blank waits for it instead of being skipped.
+      const isPairingUrl = (url) => url.includes('/src/popup/pairing.html');
       const pairingPage = () =>
-        context.waitForEvent('page', {
-          predicate: (p) => p.url().includes('/src/popup/pairing.html'),
-          timeout: 15_000,
+        new Promise((resolve, reject) => {
+          const done = (fn, value) => {
+            clearTimeout(timer);
+            context.off('page', onPage);
+            fn(value);
+          };
+          const timer = setTimeout(
+            () => done(reject, new Error('no pairing page opened in 15000ms')),
+            15_000
+          );
+          const onPage = (p) => {
+            if (isPairingUrl(p.url())) {
+              done(resolve, p);
+              return;
+            }
+            p.waitForURL((url) => isPairingUrl(url.href), { timeout: 15_000 })
+              .then(() => done(resolve, p))
+              .catch(() => undefined);
+          };
+          context.on('page', onPage);
         });
       const pairingPages = () =>
-        context
-          .pages()
-          .filter((p) => p.url().includes('/src/popup/pairing.html')).length;
+        context.pages().filter((p) => isPairingUrl(p.url())).length;
 
       // 1. No pairing key: a sign and a page polling a read are refused and
       // open nothing; the dApp's connect opens the pairing page naming it, a
