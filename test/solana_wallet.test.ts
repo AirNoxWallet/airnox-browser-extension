@@ -904,3 +904,254 @@ test('a sign-only request naming devnet switches too', async () => {
     ]
   );
 });
+
+// ── the cluster a connect lands on, announced by the desktop ─────────────────
+//
+// A dApp's own connect names no cluster, so it asks the desktop to pick one (`pickCluster`). The desktop may land it
+// on the cluster where the person already opened the account, and says so with a `wstd` `chainChanged` (that
+// cluster's chain key as data and as the push's chain tag) BEFORE the connect's reply.
+
+// A desktop that answers each method from its queue, in order (an Error rejects), records the calls, and on each
+// standard:connect runs `beforeConnectReply` first: the pushes it sends ahead of that reply. `push` sends one.
+class AnnouncingTransport implements Transport {
+  calls: Call[] = [];
+  beforeConnectReply: (call: Call) => void = () => undefined;
+  private handler?: EventHandler;
+  constructor(private readonly answers: Record<string, unknown[]>) {}
+  send(
+    ns: string,
+    method: string,
+    params: unknown,
+    chain?: string
+  ): Promise<unknown> {
+    const call = { ns, method, params, chain };
+    this.calls.push(call);
+    if (method === 'standard:connect') {
+      this.beforeConnectReply(call);
+    }
+    const a = this.answers[method]?.shift();
+    return a instanceof Error ? Promise.reject(a) : Promise.resolve(a);
+  }
+  onEvent(handler: EventHandler): void {
+    this.handler = handler;
+  }
+  push(event: string, data: unknown, chain?: string): void {
+    this.handler?.('wstd', event, data, chain);
+  }
+}
+
+test('a connect takes the cluster the desktop announces before its reply', async () => {
+  const t = new AnnouncingTransport({
+    'standard:connect': [[ADDR_A]],
+    'solana:signAndSendTransaction': [SIG_B58],
+  });
+  t.beforeConnectReply = () =>
+    t.push('chainChanged', SOLANA_DEVNET_CHAIN_URN, SOLANA_DEVNET_CHAIN_URN);
+  const w = new AirNoxSolanaWallet(t);
+  let changes = 0;
+  eventsFeature(w).on('change', () => changes++);
+  const { accounts } = await connectFeature(w).connect();
+  await signAndSendFeature(w).signAndSendTransaction({
+    account: accounts[0],
+    transaction: new Uint8Array([1]),
+    chain: 'solana:devnet',
+  });
+  assert.deepEqual(
+    {
+      chains: accounts.map((a) => a.chains),
+      calls: t.calls.map((c) => [c.method, c.chain]),
+      changes,
+    },
+    {
+      chains: [['solana:devnet']],
+      // The connect itself went out on the starting cluster; the send needs no second connect.
+      calls: [
+        ['standard:connect', SOLANA_MAINNET_CHAIN_URN],
+        ['solana:signAndSendTransaction', SOLANA_DEVNET_CHAIN_URN],
+      ],
+      // One change, from the reply: the push itself raises none.
+      changes: 1,
+    }
+  );
+});
+
+test('a dApp connect asks the desktop to pick the cluster, a switch does not', async () => {
+  const t = new AnnouncingTransport({
+    'standard:connect': [[ADDR_A], [ADDR_A]],
+    'solana:signTransaction': ['AQID'],
+  });
+  const w = new AirNoxSolanaWallet(t);
+  const { accounts } = await connectFeature(w).connect();
+  await signTxFeature(w).signTransaction({
+    account: accounts[0],
+    transaction: new Uint8Array([1]),
+    chain: 'solana:devnet',
+  });
+  assert.deepEqual(
+    t.calls.map((c) => [
+      c.method,
+      c.chain,
+      c.method === 'standard:connect' ? c.params : null,
+    ]),
+    [
+      ['standard:connect', SOLANA_MAINNET_CHAIN_URN, { pickCluster: true }],
+      ['standard:connect', SOLANA_DEVNET_CHAIN_URN, {}],
+      ['solana:signTransaction', SOLANA_DEVNET_CHAIN_URN, null],
+    ]
+  );
+});
+
+test('a chainChanged that names no Solana cluster changes nothing', async () => {
+  const t = new AnnouncingTransport({
+    'standard:connect': [[ADDR_A]],
+    'solana:signMessage': ['AAAA'],
+  });
+  // During the connect: a URN outside the clusters, a Wallet-Standard id (no chain key), a non-string, an object,
+  // and a Solana key under another chain's tag. None of them moves the wallet.
+  t.beforeConnectReply = () => {
+    t.push('chainChanged', SUI_MAINNET_CHAIN_URN, SUI_MAINNET_CHAIN_URN);
+    t.push('chainChanged', 'solana:devnet', SOLANA_DEVNET_CHAIN_URN);
+    t.push('chainChanged', 7, SOLANA_DEVNET_CHAIN_URN);
+    t.push('chainChanged', { chain: SOLANA_DEVNET_CHAIN_URN });
+    t.push('chainChanged', SOLANA_DEVNET_CHAIN_URN, SUI_MAINNET_CHAIN_URN);
+  };
+  const w = new AirNoxSolanaWallet(t);
+  const { accounts } = await connectFeature(w).connect();
+  await signMessageFeature(w).signMessage({
+    account: accounts[0],
+    message: new Uint8Array([1]),
+  });
+  assert.deepEqual(accounts[0].chains, [SOLANA_STD_CHAIN]);
+  assert.deepEqual(
+    t.calls.map((c) => [c.method, c.chain]),
+    [
+      ['standard:connect', SOLANA_MAINNET_CHAIN_URN],
+      ['solana:signMessage', SOLANA_MAINNET_CHAIN_URN],
+    ]
+  );
+});
+
+test('a chainChanged to a connected wallet with no connect in flight changes nothing', async () => {
+  const t = new AnnouncingTransport({
+    'standard:connect': [[ADDR_A]],
+    'solana:signMessage': ['AAAA'],
+  });
+  const w = new AirNoxSolanaWallet(t);
+  const { accounts } = await connectFeature(w).connect();
+  let changes = 0;
+  eventsFeature(w).on('change', () => changes++);
+  // Another tab of the same site connecting: its announcement reaches this wallet too.
+  t.push('chainChanged', SOLANA_DEVNET_CHAIN_URN, SOLANA_DEVNET_CHAIN_URN);
+  await signMessageFeature(w).signMessage({
+    account: accounts[0],
+    message: new Uint8Array([1]),
+  });
+  assert.deepEqual(w.accounts[0].chains, [SOLANA_STD_CHAIN]);
+  assert.deepEqual(
+    t.calls.map((c) => [c.method, c.chain]),
+    [
+      ['standard:connect', SOLANA_MAINNET_CHAIN_URN],
+      ['solana:signMessage', SOLANA_MAINNET_CHAIN_URN],
+    ]
+  );
+  assert.equal(changes, 0);
+});
+
+test('a chainChanged during a switch is ignored', async () => {
+  const refused = Object.assign(new Error('user rejected'), { code: 4001 });
+  const t = new AnnouncingTransport({
+    'standard:connect': [[ADDR_A], refused, [ADDR_A]],
+  });
+  const w = new AirNoxSolanaWallet(t);
+  const { accounts } = await connectFeature(w).connect();
+  // The switch's connect on devnet: a push naming devnet arrives before its refusal.
+  t.beforeConnectReply = () =>
+    t.push('chainChanged', SOLANA_DEVNET_CHAIN_URN, SOLANA_DEVNET_CHAIN_URN);
+  await assert.rejects(
+    () =>
+      signAndSendFeature(w).signAndSendTransaction({
+        account: accounts[0],
+        transaction: new Uint8Array([1]),
+        chain: 'solana:devnet',
+      }),
+    /user rejected/
+  );
+  t.beforeConnectReply = () => undefined;
+  // Still on mainnet: the next connect goes there.
+  await connectFeature(w).connect();
+  assert.deepEqual(w.accounts[0].chains, [SOLANA_STD_CHAIN]);
+  assert.deepEqual(
+    t.calls.map((c) => [c.method, c.chain]),
+    [
+      ['standard:connect', SOLANA_MAINNET_CHAIN_URN],
+      ['standard:connect', SOLANA_DEVNET_CHAIN_URN],
+      ['standard:connect', SOLANA_MAINNET_CHAIN_URN],
+    ]
+  );
+});
+
+test('a chainChanged after a refused connect changes nothing', async () => {
+  const refused = Object.assign(new Error('user rejected'), { code: 4001 });
+  const t = new AnnouncingTransport({
+    'standard:connect': [[ADDR_A], refused],
+    'solana:signMessage': ['AAAA'],
+  });
+  const w = new AirNoxSolanaWallet(t);
+  const { accounts } = await connectFeature(w).connect();
+  await assert.rejects(() => connectFeature(w).connect(), /user rejected/);
+  // The refused connect is over: another tab's announcement reaches a wallet with no connect in flight.
+  t.push('chainChanged', SOLANA_DEVNET_CHAIN_URN, SOLANA_DEVNET_CHAIN_URN);
+  await signMessageFeature(w).signMessage({
+    account: accounts[0],
+    message: new Uint8Array([1]),
+  });
+  assert.deepEqual(w.accounts[0].chains, [SOLANA_STD_CHAIN]);
+  assert.deepEqual(
+    t.calls.map((c) => [c.method, c.chain]),
+    [
+      ['standard:connect', SOLANA_MAINNET_CHAIN_URN],
+      ['standard:connect', SOLANA_MAINNET_CHAIN_URN],
+      ['solana:signMessage', SOLANA_MAINNET_CHAIN_URN],
+    ]
+  );
+});
+
+test('of two overlapping connects, the second takes its push after the first has settled', async () => {
+  let answerFirst: (v: unknown) => void = () => undefined;
+  let answerSecond: (v: unknown) => void = () => undefined;
+  const t = new AnnouncingTransport({
+    'standard:connect': [
+      new Promise((r) => (answerFirst = r)),
+      new Promise((r) => (answerSecond = r)),
+    ],
+  });
+  const w = new AirNoxSolanaWallet(t);
+  const first = connectFeature(w).connect();
+  const second = connectFeature(w).connect();
+  answerFirst([ADDR_A]);
+  const one = await first;
+  // The second connect is still in flight when its announcement arrives.
+  t.push('chainChanged', SOLANA_DEVNET_CHAIN_URN, SOLANA_DEVNET_CHAIN_URN);
+  answerSecond([ADDR_B]);
+  const two = await second;
+  assert.deepEqual(one.accounts[0].chains, [SOLANA_STD_CHAIN]);
+  assert.equal(two.accounts[0].address, ADDR_B);
+  assert.deepEqual(two.accounts[0].chains, ['solana:devnet']);
+});
+
+test('the Sui wallet ignores a Solana chainChanged on the shared wstd namespace', async () => {
+  const t = new MockTransport();
+  const sui = new AirNoxSuiWallet(t);
+  t.result = [{ address: '0x' + 'aa'.repeat(32), publicKey: 'bb'.repeat(32) }];
+  await connectFeature(sui).connect();
+  let changes = 0;
+  eventsFeature(sui).on('change', () => changes++);
+  t.fire('chainChanged', SOLANA_DEVNET_CHAIN_URN, SOLANA_DEVNET_CHAIN_URN);
+  await connectFeature(sui).connect();
+  assert.equal(changes, 0);
+  assert.equal(sui.accounts.length, 1);
+  assert.deepEqual(
+    t.calls.map((c) => c.chain),
+    [SUI_MAINNET_CHAIN_URN, SUI_MAINNET_CHAIN_URN]
+  );
+});
