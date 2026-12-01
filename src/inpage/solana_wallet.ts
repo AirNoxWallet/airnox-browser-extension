@@ -10,10 +10,13 @@
 //
 // TWO CLUSTERS, ONE IN USE. The wallet serves mainnet and devnet (SOLANA_CLUSTERS).
 // The desktop grants a dApp per (origin, chain) and Wallet Standard's connect names
-// no chain, so a connection starts on mainnet and moves when a request names the
-// other cluster: a connect on that cluster first (the desktop asks the person unless
-// it already granted it), then the request; later requests that name no cluster go
-// to the one in use. A refused switch sends nothing and stays where it was.
+// no chain, so a connection starts on mainnet. A dApp's own connect asks the desktop
+// to pick the cluster (`pickCluster`); the desktop may land it on another one and
+// announce that before its reply (a `chainChanged` push, see handleEvent). It moves
+// when a request names the other cluster: a connect on that cluster first (the
+// desktop asks the person unless it already granted it), then the request; later
+// requests that name no cluster go to the one in use. A refused switch sends nothing
+// and stays where it was.
 
 import { base58Decode } from './base58';
 import {
@@ -60,7 +63,7 @@ export const SOLANA_STD_CHAIN = 'solana:mainnet';
 
 // The clusters this wallet serves, in the order it advertises them: the
 // Wallet-Standard chain a dApp names, and the desktop's chain key for it. The first
-// is where a connection starts.
+// is where a connection starts unless the desktop announces another.
 export const SOLANA_CLUSTERS: ReadonlyMap<string, string> = new Map([
   [SOLANA_STD_CHAIN, SOLANA_MAINNET_CHAIN_URN],
   ['solana:devnet', SOLANA_DEVNET_CHAIN_URN],
@@ -146,6 +149,8 @@ export class AirNoxSolanaWallet implements Wallet {
   // The cluster in use: its Wallet-Standard chain and the desktop's chain key.
   private stdChain: string = SOLANA_STD_CHAIN;
   private chainUrn: string = SOLANA_MAINNET_CHAIN_URN;
+  // The dApp's own connects in flight: only then is a `chainChanged` taken.
+  private connectsInFlight_ = 0;
 
   constructor(private readonly transport: Transport) {
     this.chains = [...SOLANA_CLUSTERS.keys()];
@@ -187,7 +192,7 @@ export class AirNoxSolanaWallet implements Wallet {
         ) => this.signAndSendTransaction_(inputs),
       },
     };
-    // Desktop pushes (accountsChanged) update the cached accounts + emit 'change'.
+    // Desktop pushes: see handleEvent.
     this.transport.onEvent((ns, event, data, chain) =>
       this.handleEvent(ns, event, data, chain)
     );
@@ -205,22 +210,31 @@ export class AirNoxSolanaWallet implements Wallet {
   // not already granted); a silent connect returns the cached set WITHOUT a
   // round-trip (so an auto-reconnect never prompts) — empty before a non-silent
   // connect this session (a cross-page silent reconnect needs desktop support,
-  // not built yet).
+  // not built yet). The connect names no cluster, so it carries `pickCluster`: the
+  // desktop may land it on the cluster where the person already opened the account,
+  // and announces that before its reply (handleEvent).
   private async connect_(input?: {
     silent?: boolean;
   }): Promise<{ accounts: readonly WalletAccount[] }> {
     if (input?.silent) {
       return { accounts: this.accounts_ };
     }
-    const result = await this.roundTrip('standard:connect', {});
+    this.connectsInFlight_++;
+    let result: unknown;
+    try {
+      result = await this.roundTrip('standard:connect', { pickCluster: true });
+    } finally {
+      this.connectsInFlight_--;
+    }
     this.setAccounts(this.shapeAccounts(result));
     return { accounts: this.accounts_ };
   }
 
   // Move to the cluster a request names, before the request: a connect there, and
-  // its accounts adopted, only when the connect succeeds. On the cluster already in
-  // use, or with no cluster named, nothing happens. An unsupported cluster has been
-  // refused by assertChain_ before this runs.
+  // its accounts adopted, only when the connect succeeds. It names its cluster, so
+  // it carries no `pickCluster`, and a `chainChanged` during it is ignored. On the
+  // cluster already in use, or with no cluster named, nothing happens. An
+  // unsupported cluster has been refused by assertChain_ before this runs.
   private async useCluster_(chain?: string): Promise<void> {
     if (chain === undefined || chain === this.stdChain) {
       return;
@@ -401,16 +415,37 @@ export class AirNoxSolanaWallet implements Wallet {
     this.emitter.emit('change', change);
   }
 
-  // A desktop push for this dApp. `accountsChanged` re-shapes the granted set;
-  // `disconnect` (a desktop-initiated revoke in the wallet UI) clears it. Both
-  // route through setAccounts, so each emits 'change' only when the set really
-  // changed. Any other event name is not serviced.
+  // A desktop push for this dApp. `chainChanged` names the cluster a connect lands
+  // on; `accountsChanged` re-shapes the granted set; `disconnect` (a
+  // desktop-initiated revoke in the wallet UI) clears it. The last two route through
+  // setAccounts, so each emits 'change' only when the set really changed. Any other
+  // event name is not serviced.
   private handleEvent(
     ns: Namespace,
     event: string,
     data: unknown,
     chain?: string
   ): void {
+    // The desktop sends a `pickCluster` connect's `chainChanged` before its reply,
+    // with the cluster's chain key as data and as the chain tag, so it is taken
+    // before the chain filter below (which would drop a push for a cluster not yet
+    // in use). It is taken only while one of this wallet's own connects is in
+    // flight, and only when data is a chain key of SOLANA_CLUSTERS and the tag is
+    // absent or the same key. It moves the wallet the same way useCluster_ does but
+    // with no round trip and no 'change': the connect reply that follows shapes the
+    // accounts on the new cluster. Anything else is ignored.
+    if (ns === 'wstd' && event === 'chainChanged') {
+      if (this.connectsInFlight_ === 0 || (chain && chain !== data)) {
+        return;
+      }
+      for (const [stdChain, urn] of SOLANA_CLUSTERS) {
+        if (urn === data) {
+          this.stdChain = stdChain;
+          this.chainUrn = urn;
+        }
+      }
+      return;
+    }
     // Ignore pushes for a non-Wallet-Standard provider (EVM / TRON / TON Connect)
     // sharing this window. Solana and Sui BOTH serve `wstd`, so ns alone cannot
     // separate them — the desktop tags the push with its chain, and we react only
