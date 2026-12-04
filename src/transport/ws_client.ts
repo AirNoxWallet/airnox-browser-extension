@@ -116,7 +116,12 @@ export type StatusListener = (
   // The desktop session the sys_ping reply names — lets the SW tell a restarted
   // desktop from the one it was talking to. Absent when offline,
   // or from a desktop that does not name one.
-  desktopSession?: string
+  desktopSession?: string,
+  // The last bind of a socket was refused because the desktop holds no pairing
+  // for this browser (never paired, or the desktop forgot it): the toolbar and
+  // the popup say so. False when a socket bound, or when its bind was refused
+  // for anything else (a locked wallet cannot tell).
+  notPaired?: boolean
 ) => void;
 
 // Unsolicited push (accountsChanged / chainChanged / …) from the desktop. The
@@ -276,6 +281,9 @@ export class WsClient {
   // The socket's own handshake was refused because the wallet is locked: the
   // heartbeat that sees it unlocked tries again.
   private bindWhenUnlocked = false;
+  // The last bind's refusal was NotPaired (see StatusListener). Cleared when a
+  // bind has another outcome and when a pairing stores a new key.
+  private notPaired = false;
   // A pairing by code is under way: a new socket is left unbound for it rather
   // than authenticated with the key the pairing is replacing (a key that no
   // longer matches the desktop's would fail every handshake, and leave nothing
@@ -497,6 +505,7 @@ export class WsClient {
   // key; an unbound one authenticates now, on the same socket.
   afterPairing(): void {
     this.pairingUnderWay = false;
+    this.notPaired = false;
     this.pairingSocket = null;
     const ws = this.ws;
     if (!ws) {
@@ -735,7 +744,9 @@ export class WsClient {
     const flight = this.bindSocket(ws, port, origin);
     this.binding = flight;
     try {
-      return (await flight).refused;
+      const { refused } = await flight;
+      this.notPaired = refused?.code === NOT_PAIRED_CODE;
+      return refused;
     } finally {
       if (this.binding === flight) {
         this.binding = null;
@@ -1015,7 +1026,13 @@ export class WsClient {
       if (version !== undefined) {
         this.desktopVersion = version;
       }
-      this.onStatus?.(true, status, version, readDesktopSession(resp.result));
+      this.onStatus?.(
+        true,
+        status,
+        version,
+        readDesktopSession(resp.result),
+        this.notPaired
+      );
       const ws = this.ws;
       const port = this.wsPort;
       if (

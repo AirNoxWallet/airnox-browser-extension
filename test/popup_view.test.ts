@@ -17,7 +17,7 @@ test('deriveStatusView maps the three connection states', () => {
   // offline — connected:false dominates regardless of status.
   const off = deriveStatusView({ connected: false, iid: 'x', port: 8114 });
   assert.equal(off.state, 'offline');
-  assert.equal(off.showRetry, true);
+  assert.equal(off.action?.kind, 'retry');
   assert.equal(off.portWarn, true); // a wrong port is a common offline cause
 
   // unlocked — ready to sign, no action offered.
@@ -28,7 +28,7 @@ test('deriveStatusView maps the three connection states', () => {
     port: 8114,
   });
   assert.equal(up.state, 'unlocked');
-  assert.equal(up.showRetry, false);
+  assert.equal(up.action, null);
   assert.equal(up.portWarn, false);
   assert.match(up.label, /ready/i);
 
@@ -40,7 +40,7 @@ test('deriveStatusView maps the three connection states', () => {
     port: 8114,
   });
   assert.equal(lk.state, 'locked');
-  assert.equal(lk.showRetry, true);
+  assert.equal(lk.action?.kind, 'retry');
   assert.equal(lk.portWarn, false);
 });
 
@@ -221,4 +221,60 @@ test('the holder notice names every ecosystem taken, in a fixed order', () => {
     ton?.detail,
     'TON dApps on this tab reach that wallet, not AirNox.'
   );
+});
+
+test('an unreachable desktop is a card: what is wrong, what to do, and Try again to re-probe', () => {
+  for (const notPaired of [undefined, false, true]) {
+    const off = deriveStatusView({
+      connected: false,
+      iid: 'x',
+      port: null,
+      notPaired,
+    });
+    assert.equal(off.state, 'offline');
+    assert.equal(off.card, true);
+    assert.equal(off.label, 'AirNox Wallet is not connected');
+    assert.equal(
+      off.sublabel,
+      'Start AirNox Wallet on this computer, then try again.'
+    );
+    assert.deepEqual(off.action, { kind: 'retry', label: 'Try again' });
+  }
+});
+
+test('a reachable desktop that holds no pairing for this browser is a card whose action pairs', () => {
+  for (const status of ['unlocked', 'locked', undefined] as const) {
+    const v = deriveStatusView({
+      connected: true,
+      status,
+      iid: 'x',
+      port: 8114,
+      notPaired: true,
+    });
+    assert.equal(v.state, 'unpaired');
+    assert.equal(v.card, true);
+    assert.equal(v.label, 'This browser is not paired');
+    assert.match(v.sublabel, /code/);
+    assert.deepEqual(v.action, { kind: 'pair', label: 'Pair' });
+    assert.equal(v.portWarn, false);
+  }
+});
+
+test('the ready and locked states stay the compact status bar', () => {
+  const up = deriveStatusView({
+    connected: true,
+    status: 'unlocked',
+    iid: 'x',
+    port: 8114,
+    notPaired: false,
+  });
+  assert.equal(up.card, false);
+  const lk = deriveStatusView({
+    connected: true,
+    status: 'locked',
+    iid: 'x',
+    port: 8114,
+  });
+  assert.equal(lk.card, false);
+  assert.deepEqual(lk.action, { kind: 'retry', label: 'Retry' });
 });

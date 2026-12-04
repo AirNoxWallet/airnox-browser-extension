@@ -59,7 +59,8 @@ let lastStatus: {
   connected: boolean;
   status?: WalletStatus;
   incompatible: boolean;
-} = { connected: false, incompatible: false };
+  notPaired: boolean;
+} = { connected: false, incompatible: false, notPaired: false };
 
 // Has a heartbeat run since this worker started? The struct above reads
 // "offline" before the first one, which is indistinguishable from a genuinely
@@ -109,13 +110,15 @@ const router = new BackgroundRouter({
   send: async (wire) => (await getClient()).send(wire),
   iid: getIid,
   newRid: uuidv4,
+  desktopUnreachable: () => void showUnreachable(),
 });
 
 function recordStatus(
   connected: boolean,
   status?: WalletStatus,
   desktopVersion?: ProtocolVersion,
-  desktopSession?: string
+  desktopSession?: string,
+  notPaired?: boolean
 ): void {
   const verdict: VersionVerdict | undefined =
     connected && desktopVersion ? checkVersion(desktopVersion) : undefined;
@@ -123,6 +126,7 @@ function recordStatus(
     connected,
     status,
     incompatible: verdict ? !verdict.compatible : false,
+    notPaired: connected && notPaired === true,
   };
   statusKnown = true;
   router.setVerdict(verdict);
@@ -293,7 +297,12 @@ async function forgetAccountsInEveryTab(): Promise<void> {
 // badge_state.ts what they show, badge.ts how it is painted.
 
 const currentFace = (): BadgeFace =>
-  badgeFace(lastStatus.connected, lastStatus.status, lastStatus.incompatible);
+  badgeFace(
+    lastStatus.connected,
+    lastStatus.status,
+    lastStatus.incompatible,
+    lastStatus.notPaired
+  );
 
 // Take back the tabs a previous worker marked. Single-flighted and run once per
 // worker, for the same reason as the iid: several listeners can want the set in
@@ -496,10 +505,31 @@ browser.runtime.onMessage.addListener(
         // The protocol-compatibility verdict, so the popup can show an update
         // banner on a major mismatch.
         version: router.compatibilityVerdict,
+        notPaired: lastStatus.notPaired,
       };
     })();
   }
 );
+
+// ── the toolbar popup on a connect that found no desktop ─────────────────────
+// A dApp's connect was answered Disconnected (background_router.ts): the popup
+// opens at the icon with what to do. A fresh ping decides first, so a connect
+// that only timed out on a desktop that is running opens nothing. Where the
+// browser refuses (Firefox without a user action, no focused window) or lacks
+// openPopup, the tab's grey badge and its title say it instead, and the same
+// card shows when the person clicks the icon. A connect that found no pairing
+// opens the pairing window instead (socketAuth above), never this.
+async function showUnreachable(): Promise<void> {
+  await heartbeat(true);
+  if (lastStatus.connected) {
+    return;
+  }
+  try {
+    await browser.action.openPopup();
+  } catch {
+    // The badge carries the state; nothing else to do.
+  }
+}
 
 function scheduleHeartbeat(): void {
   void browser.alarms.create(PING_ALARM, {

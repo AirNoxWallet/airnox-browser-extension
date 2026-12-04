@@ -472,3 +472,126 @@ test('dropPort forgets the attested origin too: a later hello binds nothing', ()
     false
   );
 });
+
+// ── the state popup on a connect that found no desktop ──────────────────────
+
+const connectOf = (ns: PortRequest['ns'], method: string): PortRequest => ({
+  ...RPC,
+  ns,
+  method,
+});
+
+function disconnected(): Response {
+  return {
+    v: WEB3_PROTOCOL_VERSION,
+    iid: 'iid',
+    rid: 'rid',
+    ok: false,
+    error: { code: ErrorCode.Disconnected, message: 'no desktop' },
+  };
+}
+
+test('a connect the desktop could not be reached for asks for the state popup once, and the dApp still hears 4900', async () => {
+  let asked = 0;
+  const { deps } = makeDeps({
+    send: () => Promise.reject(new Error('cannot reach the desktop')),
+    desktopUnreachable: () => {
+      asked++;
+    },
+  });
+  const router = new BackgroundRouter(deps);
+  const port = boundPort(router);
+
+  await router.handleRpc(port, RPC);
+
+  assert.equal(asked, 1);
+  assert.equal(port.sent.length, 1);
+  assert.equal(asResult(port.sent[0]).error?.code, ErrorCode.Disconnected);
+  assert.equal(
+    asResult(port.sent[0]).error?.message,
+    'cannot reach the desktop'
+  );
+});
+
+test('every provider’s connect answered 4900 (a failed handshake) asks for the popup, once per attempt', async () => {
+  let asked = 0;
+  const { deps } = makeDeps({
+    send: () => Promise.resolve(disconnected()),
+    desktopUnreachable: () => {
+      asked++;
+    },
+  });
+  const router = new BackgroundRouter(deps);
+  const port = boundPort(router);
+  const connects: Array<[PortRequest['ns'], string]> = [
+    ['evm', 'eth_requestAccounts'],
+    ['evm', 'wallet_requestPermissions'],
+    ['wstd', 'standard:connect'],
+    ['tonconnect', 'tonConnect_connect'],
+    ['tron', 'tron_requestAccounts'],
+  ];
+  for (const [ns, method] of connects) {
+    await router.handleRpc(port, connectOf(ns, method));
+  }
+  assert.equal(asked, connects.length);
+  // A second attempt of the same connect asks again: one per attempt.
+  await router.handleRpc(port, RPC);
+  assert.equal(asked, connects.length + 1);
+});
+
+test('a passive call, a chain switch, or a connect refused for another reason asks for no popup', async () => {
+  let asked = 0;
+  const desktopUnreachable = () => {
+    asked++;
+  };
+  const failing = new BackgroundRouter(
+    makeDeps({
+      send: () => Promise.reject(new Error('cannot reach the desktop')),
+      desktopUnreachable,
+    }).deps
+  );
+  const port = boundPort(failing);
+  for (const method of [
+    'eth_accounts',
+    'eth_chainId',
+    'net_version',
+    'wallet_switchEthereumChain',
+    'personal_sign',
+  ]) {
+    await failing.handleRpc(port, connectOf('evm', method));
+  }
+  await failing.handleRpc(port, connectOf('wstd', 'standard:disconnect'));
+  await failing.handleRpc(
+    port,
+    connectOf('tonconnect', 'tonConnect_restoreConnection')
+  );
+
+  for (const code of [
+    ErrorCode.NotPaired,
+    ErrorCode.UserRejected,
+    ErrorCode.WalletLocked,
+    ErrorCode.Unauthorized,
+  ]) {
+    const refusing = new BackgroundRouter(
+      makeDeps({
+        send: () =>
+          Promise.resolve({
+            v: WEB3_PROTOCOL_VERSION,
+            iid: 'iid',
+            rid: 'rid',
+            ok: false,
+            error: { code, message: 'refused' },
+          }),
+        desktopUnreachable,
+      }).deps
+    );
+    await refusing.handleRpc(boundPort(refusing), RPC);
+  }
+
+  // The version fail-fast answers without a round trip: the desktop was reached.
+  const stale = new BackgroundRouter(makeDeps({ desktopUnreachable }).deps);
+  stale.setVerdict(INCOMPATIBLE);
+  await stale.handleRpc(boundPort(stale), RPC);
+
+  assert.equal(asked, 0);
+});

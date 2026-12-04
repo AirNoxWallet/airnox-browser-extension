@@ -53,3 +53,28 @@ test('sameFace compares what is painted, so an unchanged status repaints nothing
     false
   );
 });
+
+test('a reachable desktop that holds no pairing for this browser says so, never the green dot', () => {
+  for (const status of ['unlocked', 'locked'] as const) {
+    const unpaired = badgeFace(true, status, false, true);
+    assert.notEqual(unpaired.text, '');
+    assert.equal(unpaired.text, '!');
+    assert.equal(unpaired.color, '#d97706');
+    assert.match(unpaired.title, /not paired/);
+    for (const other of [
+      badgeFace(false),
+      badgeFace(true, 'unlocked'),
+      badgeFace(true, 'locked'),
+      badgeFace(true, 'unlocked', true),
+    ]) {
+      assert.equal(sameFace(unpaired, other), false);
+    }
+  }
+  // Unreachable stays grey, and an incompatible desktop stays red, whatever
+  // the pairing reads.
+  assert.equal(
+    sameFace(badgeFace(false, undefined, false, true), badgeFace(false)),
+    true
+  );
+  assert.equal(badgeFace(true, 'unlocked', true, true).color, '#dc2626');
+});

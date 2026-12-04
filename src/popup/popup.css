@@ -200,6 +200,41 @@ body {
   background: var(--s-muted-tint);
 }
 
+.status[data-state='unpaired'] {
+  background: var(--s-warning-tint);
+  border-color: transparent;
+}
+
+/* A state that stops every dApp (no desktop, no pairing): the block becomes a
+ * card, its title a step up and its action a full-width button under the
+ * lines. */
+.status.card {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  row-gap: var(--s-pad-x);
+}
+
+.status.card .dot {
+  margin-top: 2px;
+}
+
+.status.card .status-text {
+  flex-basis: 0;
+}
+
+.status.card .label {
+  font-size: var(--s-fs-h2);
+}
+
+.status.card .sublabel {
+  font-size: var(--s-fs-body);
+  margin-top: 4px;
+}
+
+.status.card .btn-retry {
+  flex: 1 0 100%;
+}
+
 .dot {
   flex: 0 0 auto;
   width: 14px;
@@ -211,7 +246,8 @@ body {
   background: var(--s-success);
 }
 
-.status[data-state='locked'] .dot {
+.status[data-state='locked'] .dot,
+.status[data-state='unpaired'] .dot {
   background: var(--s-warning);
 }
 

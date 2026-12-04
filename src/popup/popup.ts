@@ -61,6 +61,9 @@ async function loadThemeChoice(): Promise<ThemeChoice> {
 }
 
 // ── render ───────────────────────────────────────────────────────────────────
+// What the status block's button does in the state last rendered.
+let statusAction: 'retry' | 'pair' | null = null;
+
 function render(reply: StatusReply): void {
   const view = deriveStatusView(reply);
   const status = el('status');
@@ -69,9 +72,20 @@ function render(reply: StatusReply): void {
   el('statusLabel').textContent = view.label;
   el('statusSub').textContent = view.sublabel;
 
+  status.classList.toggle('card', view.card);
+  statusAction = view.action?.kind ?? null;
   const retry = el<HTMLButtonElement>('retry');
-  retry.hidden = !view.showRetry;
+  retry.hidden = view.action === null;
   retry.disabled = false;
+  if (view.action) {
+    retry.textContent = view.action.label;
+    retry.setAttribute(
+      'aria-label',
+      view.action.kind === 'pair'
+        ? 'Pair this extension with AirNox Wallet by a code'
+        : 'Retry connection to AirNox Wallet desktop'
+    );
+  }
 
   const iid = el('iid');
   iid.textContent = reply.iid ? truncateIid(reply.iid) : '—';
@@ -189,7 +203,15 @@ async function main(): Promise<void> {
     applyTheme(choice);
   });
 
-  el('retry').addEventListener('click', () => void refresh());
+  // Try again re-probes the desktop (a fresh sys_ping through the worker); the
+  // unpaired card's Pair opens the pairing window, as the Pairing row's does.
+  el('retry').addEventListener('click', () => {
+    if (statusAction === 'pair') {
+      openPairing();
+    } else {
+      void refresh();
+    }
+  });
   el('pairOpen').addEventListener('click', openPairing);
 
   el('copyIid').addEventListener('click', () => {

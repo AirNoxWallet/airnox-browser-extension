@@ -34,7 +34,22 @@ export interface RouterDeps {
   iid(): Promise<string>;
   // A fresh per-request id (uuidv4).
   newRid(): string;
+  // A dApp's connect was answered Disconnected (4900): the desktop could not be
+  // reached for it, or it could not prove the pairing. Called once per such
+  // attempt, after the dApp has its answer; the worker shows the toolbar popup.
+  desktopUnreachable?(): void;
 }
+
+// The requests a dApp sends to connect, one per provider. Only these may raise
+// the toolbar popup: a passive read (eth_accounts, eth_chainId) or a chain
+// switch never does, so a page polling on a timer raises nothing.
+const CONNECT_METHODS: ReadonlySet<string> = new Set([
+  'eth_requestAccounts',
+  'wallet_requestPermissions',
+  'standard:connect',
+  'tonConnect_connect',
+  'tron_requestAccounts',
+]);
 
 export class BackgroundRouter {
   // The origin the browser attests for each open content port (its sender), set
@@ -172,11 +187,21 @@ export class BackgroundRouter {
         result: resp.result,
         error: resp.error,
       });
+      if (!resp.ok && resp.error?.code === ErrorCode.Disconnected) {
+        this.connectFailed(req);
+      }
     } catch (e) {
       this.replyError(port, req.id, {
         code: ErrorCode.Disconnected,
         message: e instanceof Error ? e.message : 'transport error',
       });
+      this.connectFailed(req);
+    }
+  }
+
+  private connectFailed(req: PortRequest): void {
+    if (CONNECT_METHODS.has(req.method)) {
+      this.deps.desktopUnreachable?.();
     }
   }
 

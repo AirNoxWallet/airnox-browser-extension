@@ -2073,3 +2073,173 @@ test('a push on the socket left for a pairing reaches no page', async () => {
     assert.deepEqual(events, []);
   });
 });
+
+// The not-paired cases dial a port no other case uses, and find their sockets
+// by it: a client an earlier case left retrying on its backoff may dial in the
+// middle of one, and would otherwise be taken for the latest socket.
+const OWN_PORT = 47999;
+const onOwnPort = (ws: MockWebSocket): boolean =>
+  ws.url.includes(`:${OWN_PORT}/`);
+
+async function openOwnSocket(): Promise<MockWebSocket> {
+  await until(
+    () => MockWebSocket.instances.some((w) => onOwnPort(w) && isProbe(w)),
+    'the probe'
+  );
+  serveProbe(
+    MockWebSocket.instances.find(
+      (w) => onOwnPort(w) && isProbe(w)
+    ) as MockWebSocket
+  );
+  await until(
+    () => MockWebSocket.instances.some((w) => onOwnPort(w) && !isProbe(w)),
+    'the socket'
+  );
+  const ws = MockWebSocket.instances.find(
+    (w) => onOwnPort(w) && !isProbe(w)
+  ) as MockWebSocket;
+  ws.emitOpen();
+  await flush();
+  return ws;
+}
+
+// A client on OWN_PORT whose heartbeats record what they say about the pairing.
+function notPairedClient(auth: SocketAuth): {
+  client: WsClient;
+  reports: Array<boolean | undefined>;
+} {
+  MockWebSocket.instances = [];
+  const reports: Array<boolean | undefined> = [];
+  const client = new WsClient(
+    AUTH_IID,
+    [OWN_PORT],
+    (connected, _status, _version, _session, notPaired) => {
+      if (connected) {
+        reports.push(notPaired);
+      }
+    },
+    undefined,
+    undefined,
+    auth
+  );
+  return { client, reports };
+}
+
+// Answer every sys_ping on `ws` not answered yet, as an unlocked desktop.
+function answerPings(ws: MockWebSocket, answered: Set<string>): void {
+  for (const f of ws.sentFrames()) {
+    const rid = f.rid as string;
+    if (f.method !== 'sys_ping' || answered.has(rid)) {
+      continue;
+    }
+    answered.add(rid);
+    ws.emitMessage(
+      authAnswer(rid, true, {
+        result: {
+          wallet_status: 'unlocked',
+          protocol_version: WEB3_PROTOCOL_VERSION,
+        },
+      })
+    );
+  }
+}
+
+// Run one heartbeat on `ws` (opened by `open` when given) and answer its pings.
+async function heartbeatOn(
+  client: WsClient,
+  socket: () => Promise<MockWebSocket>,
+  answered: Set<string>
+): Promise<MockWebSocket> {
+  const ping = client.ping();
+  const ws = await socket();
+  await until(
+    () =>
+      ws
+        .sentFrames()
+        .some((f) => f.method === 'sys_ping' && !answered.has(f.rid as string)),
+    'a ping'
+  );
+  answerPings(ws, answered);
+  await ping;
+  await flush();
+  answerPings(ws, answered);
+  await flush();
+  return ws;
+}
+
+test('the heartbeat says when the desktop holds no pairing for this browser, and stops once a pairing stored a key', async () => {
+  await withMockSocket(async () => {
+    const probe: AuthProbe = { key: undefined, needed: [] };
+    const { client, reports } = notPairedClient(authFor(probe, true));
+    const answered = new Set<string>();
+    const ws = await heartbeatOn(client, openOwnSocket, answered);
+    assert.ok(reports.length > 0);
+    assert.ok(
+      reports.every((r) => r === true),
+      String(reports)
+    );
+    assert.deepEqual(probe.needed, []); // a heartbeat opens no pairing page
+
+    // The pairing page stored a key: the socket authenticates with it from
+    // now on, and the heartbeat no longer says the browser is not paired.
+    probe.key = (await pairedProbe()).key;
+    client.afterPairing();
+    reports.length = 0;
+    await heartbeatOn(client, () => Promise.resolve(ws), answered);
+    assert.deepEqual(reports, [false]);
+  });
+});
+
+test('the heartbeat says so too when the desktop no longer holds the pairing this browser keeps', async () => {
+  await withMockSocket(async () => {
+    const probe = await pairedProbe();
+    const { client, reports } = notPairedClient(authFor(probe));
+    const answered = new Set<string>();
+    await heartbeatOn(
+      client,
+      async () => {
+        const ws = await openOwnSocket();
+        await refuseBegin(ws, 1, ErrorCode.NotPaired);
+        return ws;
+      },
+      answered
+    );
+    assert.ok(reports.length > 0);
+    assert.ok(
+      reports.every((r) => r === true),
+      String(reports)
+    );
+  });
+});
+
+test('a locked desktop, or a socket bound without a key, does not read as not paired', async () => {
+  await withMockSocket(async () => {
+    const probe = await pairedProbe();
+    const locked = notPairedClient(authFor(probe));
+    await heartbeatOn(
+      locked.client,
+      async () => {
+        const ws = await openOwnSocket();
+        await refuseBegin(ws, 1, ErrorCode.WalletLocked);
+        return ws;
+      },
+      new Set<string>()
+    );
+    assert.ok(locked.reports.length > 0);
+    assert.ok(
+      locked.reports.every((r) => r === false),
+      String(locked.reports)
+    );
+  });
+  await withMockSocket(async () => {
+    const keyless = notPairedClient(
+      authFor({ key: undefined, needed: [] }, false)
+    );
+    await heartbeatOn(keyless.client, openOwnSocket, new Set<string>());
+    assert.ok(keyless.reports.length > 0);
+    assert.ok(
+      keyless.reports.every((r) => r === false),
+      String(keyless.reports)
+    );
+  });
+});
