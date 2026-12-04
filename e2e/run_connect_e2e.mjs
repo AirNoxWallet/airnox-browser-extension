@@ -8,7 +8,7 @@
 //        (content + SW + inpage)          ▲
 //   mock dApp page (http) ── window.ethereum / wallet-standard / tonconnect / tronWeb
 //
-// Eleven scenarios, each a fresh extension against a stub configured for it.
+// Twelve scenarios, each a fresh extension against a stub configured for it.
 // Every socket must authenticate (protocol major 3), so each scenario but the
 // incompatible ones and PAIRED first pairs the browser by code on the pairing
 // page, as a person does on a first run.
@@ -74,6 +74,13 @@
 //      socket's own handshake and lets the dApp's through once unlocked, also
 //      when a heartbeat sys_ping went out on the socket in between (a ping
 //      binds nothing).
+//  11. STATE-POPUP    → with no desktop listening, a dApp's passive calls open
+//      nothing and its connect (still answered 4900) opens the toolbar popup
+//      once, on the card that says to start the desktop app, and a second
+//      connect inside the cooldown asks for it no more; once a desktop
+//      that holds no pairing for this browser is up, the card's Try again
+//      turns it to the not-paired card, whose action is Pair, and the tab's
+//      badge says the browser is not paired.
 //
 // Empirically the `ws://127.0.0.1/*` host_permission IS required — Chrome gates
 // the SW WebSocket on it; removing it fails scenario 1 with a 4900
@@ -1313,6 +1320,134 @@ async function pushChainScenario({ label, stubVersion, profileDir, log }) {
   );
 }
 
+// No desktop listening, then one that holds no pairing for this browser. The
+// worker's popup contexts are counted through runtime.getContexts, which sees
+// a popup action.openPopup opened whether or not the harness gets a page for it;
+// the browser keeps one popup however often it is asked, so the worker's
+// openPopup calls are counted too.
+async function statePopupScenario({ label, stubVersion, profileDir, log }) {
+  return withExtension(
+    {
+      label,
+      stubVersion,
+      profileDir,
+      readyHook: '__providerReady',
+      log,
+      pair: false,
+    },
+    async (page, desktop, origin, context) => {
+      const [sw] = context.serviceWorkers();
+      const extensionId = new URL(sw.url()).host;
+      const popups = () =>
+        sw.evaluate(
+          async () =>
+            (await chrome.runtime.getContexts({ contextTypes: ['POPUP'] }))
+              .length
+        );
+      const call = (method) =>
+        page.evaluate(
+          (m) =>
+            window.ethereum.request({ method: m }).then(
+              () => 'ok',
+              (e) => e?.code
+            ),
+          method
+        );
+
+      await sw.evaluate(() => {
+        const original = chrome.action.openPopup.bind(chrome.action);
+        globalThis.__openPopupCalls = 0;
+        chrome.action.openPopup = (...args) => {
+          globalThis.__openPopupCalls++;
+          return original(...args);
+        };
+      });
+      const openPopupCalls = () =>
+        sw.evaluate(() => globalThis.__openPopupCalls);
+
+      await desktop.close();
+      const passive = [await call('eth_accounts'), await call('eth_chainId')];
+      await sleep(3000); // long enough for a popup to have opened, had one
+      const popupsAfterPassive = await popups();
+      const connect = await call('eth_requestAccounts');
+      const deadline = Date.now() + 15_000;
+      let popupsAfterConnect = await popups();
+      while (popupsAfterConnect === 0 && Date.now() < deadline) {
+        await sleep(200);
+        popupsAfterConnect = await popups();
+      }
+      const callsAfterConnect = await openPopupCalls();
+      // A second connect from the same origin inside the cooldown: still
+      // answered 4900, and the popup is not asked for again.
+      const again = await call('eth_requestAccounts');
+      await sleep(3000);
+      const callsAfterAgain = await openPopupCalls();
+
+      // The card, read in a tab of the popup's page (the opened popup itself
+      // may not be a page the harness can reach).
+      const view = await context.newPage();
+      await view.goto(`chrome-extension://${extensionId}/src/popup/popup.html`);
+      const card = () =>
+        view.evaluate(() => {
+          const status = document.getElementById('status');
+          const action = document.getElementById('retry');
+          return {
+            state: status.dataset.state,
+            card: status.classList.contains('card'),
+            title: document.getElementById('statusLabel').textContent,
+            action: action.hidden ? null : action.textContent,
+          };
+        });
+      const settled = (state) =>
+        view
+          .waitForFunction(
+            (want) => {
+              const status = document.getElementById('status');
+              return (
+                !status.classList.contains('checking') &&
+                status.dataset.state === want
+              );
+            },
+            state,
+            { timeout: 15_000 }
+          )
+          .catch(() => undefined);
+      await settled('offline');
+      const offline = await card();
+
+      const unpairedDesktop = await startDesktopStub({
+        port: DESKTOP_PORT,
+        version: stubVersion,
+        onLog: (m) => log(`[${label}] unpaired stub: ${m}`),
+      });
+      try {
+        await view.click('#retry');
+        await settled('unpaired');
+        const unpaired = await card();
+        const badge = markedTabs(
+          await badgesWhen(context, (b) =>
+            markedTabs(b).some((t) => t.text === '!')
+          )
+        );
+        return {
+          passive,
+          popupsAfterPassive,
+          connect,
+          popupsAfterConnect,
+          callsAfterConnect,
+          again,
+          callsAfterAgain,
+          offline,
+          unpaired,
+          badge,
+        };
+      } finally {
+        await unpairedDesktop.close();
+      }
+    }
+  );
+}
+
 // ── Assertion helpers ────────────────────────────────────────────────────────
 // Each collects failure strings so one scenario reports everything that broke,
 // not just the first thing.
@@ -1795,6 +1930,66 @@ const isColor = (rgba, hex) => {
   );
 };
 
+function assertStatePopup(r, failures) {
+  check(
+    failures,
+    'a passive call opened the popup',
+    r.popupsAfterPassive === 0,
+    String(r.popupsAfterPassive)
+  );
+  check(
+    failures,
+    'the connect was not answered Disconnected (4900)',
+    r.connect === 4900,
+    String(r.connect)
+  );
+  check(
+    failures,
+    'the connect opened no popup',
+    r.popupsAfterConnect === 1,
+    String(r.popupsAfterConnect)
+  );
+  check(
+    failures,
+    'the connect did not ask for the popup exactly once',
+    r.callsAfterConnect === 1,
+    String(r.callsAfterConnect)
+  );
+  check(
+    failures,
+    'a second connect inside the cooldown was not answered 4900 or asked for the popup again',
+    r.again === 4900 && r.callsAfterAgain === 1,
+    `${r.again} ${r.callsAfterAgain}`
+  );
+  check(
+    failures,
+    'the popup does not show the not-connected card with Try again',
+    r.offline.state === 'offline' &&
+      r.offline.card &&
+      r.offline.title === 'AirNox Wallet is not connected' &&
+      r.offline.action === 'Try again',
+    JSON.stringify(r.offline)
+  );
+  check(
+    failures,
+    'Try again did not turn the card to the not-paired one with Pair',
+    r.unpaired.state === 'unpaired' &&
+      r.unpaired.card &&
+      r.unpaired.title === 'This browser is not paired' &&
+      r.unpaired.action === 'Pair',
+    JSON.stringify(r.unpaired)
+  );
+  check(
+    failures,
+    'the dApp tab does not say the browser is not paired',
+    r.badge.length === 1 &&
+      r.badge[0].text === '!' &&
+      isColor(r.badge[0].color, '#d97706') &&
+      /not paired/.test(r.badge[0].title),
+    JSON.stringify(r.badge)
+  );
+}
+
 function assertBadge({ onDapp, withPlain, afterNav }, failures) {
   const marked = markedTabs(onDapp);
   check(
@@ -2058,13 +2253,25 @@ async function main() {
   assertPaired(paired, pairedFailures);
   record('paired', pairedFailures);
 
+  // Scenario 11 — the toolbar popup on a connect that finds no desktop.
+  const statePopup = await statePopupScenario({
+    label: 'state-popup',
+    stubVersion: { wallet: 2, major: 3, minor: 1 },
+    profileDir: '.chromium-profile-state-popup',
+    log,
+  });
+  const statePopupFailures = [];
+  assertStatePopup(statePopup, statePopupFailures);
+  record('state-popup', statePopupFailures);
+
   if (failures.length === 0) {
     log(
       'PASS — version gate, connect + sign + broadcast approved and refused ' +
         'across EVM, Solana, Sui, TON Connect and TRON, the per-tab badge, ' +
         'a desktop restart forgetting every cached account, pushes about ' +
         'another chain left unheard, sessions resumed by the secret, and ' +
-        'pairing by code with every socket authenticated'
+        'pairing by code with every socket authenticated, and the toolbar ' +
+        'popup on a connect that finds no desktop'
     );
     process.exit(0);
   } else {

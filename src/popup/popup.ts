@@ -61,24 +61,39 @@ async function loadThemeChoice(): Promise<ThemeChoice> {
 }
 
 // ── render ───────────────────────────────────────────────────────────────────
-function render(reply: StatusReply): void {
-  const view = deriveStatusView(reply);
+// What the status block's button does in the state last rendered.
+let statusAction: 'retry' | 'pair' | null = null;
+
+async function render(reply: StatusReply): Promise<void> {
+  const paired = await readPaired(reply.iid);
+  const view = deriveStatusView(reply, paired);
   const status = el('status');
   status.classList.remove('checking');
   status.setAttribute('data-state', view.state);
   el('statusLabel').textContent = view.label;
   el('statusSub').textContent = view.sublabel;
 
+  status.classList.toggle('card', view.card);
+  statusAction = view.action?.kind ?? null;
   const retry = el<HTMLButtonElement>('retry');
-  retry.hidden = !view.showRetry;
+  retry.hidden = view.action === null;
   retry.disabled = false;
+  if (view.action) {
+    retry.textContent = view.action.label;
+    retry.setAttribute(
+      'aria-label',
+      view.action.kind === 'pair'
+        ? 'Pair this extension with AirNox Wallet by a code'
+        : 'Retry connection to AirNox Wallet desktop'
+    );
+  }
 
   const iid = el('iid');
   iid.textContent = reply.iid ? truncateIid(reply.iid) : '—';
   iid.setAttribute('title', reply.iid);
   el('port').textContent = reply.port ? String(reply.port) : '—';
   el('portWarn').hidden = !view.portWarn;
-  void showPairing(reply.iid);
+  showPairing(paired);
 
   // Protocol-version incompatibility banner (which side to update).
   const banner = deriveVersionBanner(reply);
@@ -122,13 +137,17 @@ async function showPageHolders(): Promise<void> {
 }
 
 // Whether this instance holds a pairing key: read from the extension's own
-// IndexedDB (auth_key_store.ts), never from the desktop.
-async function showPairing(iid: string): Promise<void> {
-  let paired: boolean | undefined;
-  if (iid) {
-    const key = await loadAuthKey(iid).catch(() => null);
-    paired = key === null ? undefined : key !== undefined;
+// IndexedDB (auth_key_store.ts), never from the desktop. Undefined while
+// unknown (no iid yet, or the key could not be read).
+async function readPaired(iid: string): Promise<boolean | undefined> {
+  if (!iid) {
+    return undefined;
   }
+  const key = await loadAuthKey(iid).catch(() => null);
+  return key === null ? undefined : key !== undefined;
+}
+
+function showPairing(paired: boolean | undefined): void {
   const row = pairingRow(paired);
   el('pairState').textContent = row.value;
   el('pairState').title = row.detail;
@@ -169,10 +188,10 @@ async function refresh(): Promise<void> {
     const reply: StatusReply = await browser.runtime.sendMessage({
       type: STATUS_MESSAGE,
     });
-    render(reply);
+    await render(reply);
   } catch {
     // The service worker didn't answer — present it as offline.
-    render({ connected: false, iid: '', port: 0 });
+    await render({ connected: false, iid: '', port: 0 });
   } finally {
     inFlight = false;
   }
@@ -189,7 +208,15 @@ async function main(): Promise<void> {
     applyTheme(choice);
   });
 
-  el('retry').addEventListener('click', () => void refresh());
+  // Try again re-probes the desktop (a fresh sys_ping through the worker); the
+  // unpaired card's Pair opens the pairing window, as the Pairing row's does.
+  el('retry').addEventListener('click', () => {
+    if (statusAction === 'pair') {
+      openPairing();
+    } else {
+      void refresh();
+    }
+  });
   el('pairOpen').addEventListener('click', openPairing);
 
   el('copyIid').addEventListener('click', () => {

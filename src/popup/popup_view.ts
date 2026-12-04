@@ -4,7 +4,7 @@
 //
 // The popup is a CONNECTION-STATE surface only: it shows whether the desktop is
 // reachable + unlocked, never any wallet/account/asset/price data (that is
-// desktop-only). It derives exactly three states from the heartbeat's reply.
+// desktop-only). It derives four states from the heartbeat's reply.
 
 import { WEB3_PROTOCOL_VERSION, formatVersion } from '../protocol/envelope';
 import { PageHoldersReply, StatusReply } from '../protocol/bridge';
@@ -89,28 +89,82 @@ export function parseManualPort(raw: string): number | null {
   return Number.isInteger(n) && n > 1024 && n <= 65535 ? n : null;
 }
 
-export type ConnState = 'unlocked' | 'locked' | 'offline';
+export type ConnState = 'unlocked' | 'locked' | 'offline' | 'unpaired';
+
+// The status block's one action: re-ping the desktop, or open the pairing
+// window (the same as the Pairing row's Pair).
+export interface StatusAction {
+  kind: 'retry' | 'pair';
+  label: string;
+}
 
 // The rendered view model for a state — what the status bar + rows show.
 export interface StatusView {
   state: ConnState;
   label: string; // primary status label
   sublabel: string; // one-line context / guidance
-  showRetry: boolean; // a Retry (re-ping) action is offered
+  action: StatusAction | null; // the block's one action, if any
+  // The block is a card (its title, its lines, its action as a full-width
+  // button) for a state that stops every dApp: no desktop, or no pairing.
+  card: boolean;
   portWarn: boolean; // flag the port row (a wrong port is a common offline cause)
 }
 
-// Map a heartbeat reply → the three-state view. connected===false is offline
-// regardless of `status`; a connected reply with no wallet_status is treated as
-// locked (conservative — never claim "ready to sign" without confirmation).
-export function deriveStatusView(reply: StatusReply): StatusView {
+// Map a heartbeat reply → the view. connected===false is offline regardless of
+// `status`; a desktop that holds no pairing for this browser is unpaired,
+// locked or not; a connected reply with no wallet_status is treated as locked
+// (conservative — never claim "ready to sign" without confirmation). `paired`
+// is whether this browser holds a pairing key (undefined while unknown), so the
+// card never contradicts the Pairing row under it.
+export function deriveStatusView(
+  reply: StatusReply,
+  paired?: boolean
+): StatusView {
   if (!reply.connected) {
+    if (reply.handshakeFailed === true) {
+      // A desktop answered, so it is running: what failed is the proof of
+      // this browser's pairing (another profile open, or one that no longer
+      // holds it).
+      return {
+        state: 'offline',
+        label: 'AirNox Wallet could not confirm this browser',
+        sublabel:
+          'Open the profile you paired this browser with, then try again, or pair again.',
+        action: { kind: 'retry', label: 'Try again' },
+        card: true,
+        portWarn: false,
+      };
+    }
     return {
       state: 'offline',
-      label: 'Desktop not connected',
-      sublabel: 'Open the AirNox Wallet desktop app, then retry.',
-      showRetry: true,
+      label: 'AirNox Wallet is not connected',
+      sublabel: 'Start AirNox Wallet on this computer, then try again.',
+      action: { kind: 'retry', label: 'Try again' },
+      card: true,
       portWarn: true,
+    };
+  }
+  if (reply.notPaired === true) {
+    if (paired === true) {
+      // This browser keeps a pairing the open profile does not hold.
+      return {
+        state: 'unpaired',
+        label: 'AirNox Wallet does not recognise this browser',
+        sublabel:
+          'If another profile is open, open the one you paired this browser with; otherwise pair again.',
+        action: { kind: 'pair', label: 'Pair again' },
+        card: true,
+        portWarn: false,
+      };
+    }
+    return {
+      state: 'unpaired',
+      label: 'This browser is not paired',
+      sublabel:
+        'Pair it with AirNox Wallet to connect sites: type the code the desktop app shows.',
+      action: { kind: 'pair', label: 'Pair' },
+      card: true,
+      portWarn: false,
     };
   }
   if (reply.status === 'unlocked') {
@@ -118,7 +172,8 @@ export function deriveStatusView(reply: StatusReply): StatusView {
       state: 'unlocked',
       label: 'Ready to sign',
       sublabel: 'AirNox Wallet desktop is connected and unlocked.',
-      showRetry: false,
+      action: null,
+      card: false,
       portWarn: false,
     };
   }
@@ -126,7 +181,8 @@ export function deriveStatusView(reply: StatusReply): StatusView {
     state: 'locked',
     label: 'Wallet locked',
     sublabel: 'Unlock AirNox Wallet on your desktop to approve requests.',
-    showRetry: true,
+    action: { kind: 'retry', label: 'Retry' },
+    card: false,
     portWarn: false,
   };
 }

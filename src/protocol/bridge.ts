@@ -218,6 +218,8 @@ export interface StatusReply {
   iid: string; // the persisted instance id (pairing handle, NOT an account)
   port: number | null; // the loopback port actually connected on (null = offline)
   version?: VersionVerdict; // protocol-compatibility verdict (when a version is known)
+  notPaired?: boolean; // connected, but the desktop holds no pairing for this browser
+  handshakeFailed?: boolean; // offline: the desktop that answered could not confirm this browser
 }
 
 // ── pairing page <-> background SW ───────────────────────────────────────────

@@ -34,7 +34,8 @@ export interface BadgeFace {
 export function badgeFace(
   connected: boolean,
   status?: WalletStatus,
-  incompatible = false
+  incompatible = false,
+  notPaired = false
 ): BadgeFace {
   if (!connected) {
     return {
@@ -47,6 +48,16 @@ export function badgeFace(
   // distinctly so the green "ready" dot never misleads while an update is due.
   if (incompatible) {
     return { text: BANG, color: RED, title: `${NAME} — update required` };
+  }
+  // Reachable, but it holds no pairing for this browser (never paired, or the
+  // desktop forgot it): no dApp request gets through until the person pairs, so
+  // neither the green nor the locked dot may stand for it.
+  if (notPaired) {
+    return {
+      text: BANG,
+      color: AMBER,
+      title: `${NAME} — this browser is not paired`,
+    };
   }
   return status === 'unlocked'
     ? { text: DOT, color: GREEN, title: `${NAME} — ready to sign` }

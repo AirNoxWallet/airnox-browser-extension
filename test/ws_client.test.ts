@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { TestContext, test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -2071,5 +2071,484 @@ test('a push on the socket left for a pairing reaches no page', async () => {
     ws.emitMessage(PUSH);
     await flush();
     assert.deepEqual(events, []);
+  });
+});
+
+// The not-paired cases dial a port no other case uses, and find their sockets
+// by it: a client an earlier case left retrying on its backoff may dial in the
+// middle of one, and would otherwise be taken for the latest socket.
+const OWN_PORT = 47999;
+const onOwnPort = (ws: MockWebSocket): boolean =>
+  ws.url.includes(`:${OWN_PORT}/`);
+
+async function openOwnSocket(): Promise<MockWebSocket> {
+  await until(
+    () => MockWebSocket.instances.some((w) => onOwnPort(w) && isProbe(w)),
+    'the probe'
+  );
+  serveProbe(
+    MockWebSocket.instances.find(
+      (w) => onOwnPort(w) && isProbe(w)
+    ) as MockWebSocket
+  );
+  await until(
+    () => MockWebSocket.instances.some((w) => onOwnPort(w) && !isProbe(w)),
+    'the socket'
+  );
+  const ws = MockWebSocket.instances.find(
+    (w) => onOwnPort(w) && !isProbe(w)
+  ) as MockWebSocket;
+  ws.emitOpen();
+  await flush();
+  return ws;
+}
+
+// A client on OWN_PORT whose heartbeats record what they say about the pairing.
+function notPairedClient(auth: SocketAuth): {
+  client: WsClient;
+  reports: Array<boolean | undefined>;
+} {
+  MockWebSocket.instances = [];
+  const reports: Array<boolean | undefined> = [];
+  const client = new WsClient(
+    AUTH_IID,
+    [OWN_PORT],
+    (connected, _status, _version, _session, notPaired) => {
+      if (connected) {
+        reports.push(notPaired);
+      }
+    },
+    undefined,
+    undefined,
+    auth
+  );
+  return { client, reports };
+}
+
+// Answer every sys_ping on `ws` not answered yet, as an unlocked desktop.
+function answerPings(ws: MockWebSocket, answered: Set<string>): void {
+  for (const f of ws.sentFrames()) {
+    const rid = f.rid as string;
+    if (f.method !== 'sys_ping' || answered.has(rid)) {
+      continue;
+    }
+    answered.add(rid);
+    ws.emitMessage(
+      authAnswer(rid, true, {
+        result: {
+          wallet_status: 'unlocked',
+          protocol_version: WEB3_PROTOCOL_VERSION,
+        },
+      })
+    );
+  }
+}
+
+// Run one heartbeat on `ws` (opened by `open` when given) and answer its pings.
+async function heartbeatOn(
+  client: WsClient,
+  socket: () => Promise<MockWebSocket>,
+  answered: Set<string>
+): Promise<MockWebSocket> {
+  const ping = client.ping();
+  const ws = await socket();
+  await until(
+    () =>
+      ws
+        .sentFrames()
+        .some((f) => f.method === 'sys_ping' && !answered.has(f.rid as string)),
+    'a ping'
+  );
+  answerPings(ws, answered);
+  await ping;
+  await flush();
+  answerPings(ws, answered);
+  await flush();
+  return ws;
+}
+
+test('the heartbeat says when the desktop holds no pairing for this browser, and stops once a pairing stored a key', async () => {
+  await withMockSocket(async () => {
+    const probe: AuthProbe = { key: undefined, needed: [] };
+    const { client, reports } = notPairedClient(authFor(probe, true));
+    const answered = new Set<string>();
+    const ws = await heartbeatOn(client, openOwnSocket, answered);
+    assert.ok(reports.length > 0);
+    assert.ok(
+      reports.every((r) => r === true),
+      String(reports)
+    );
+    assert.deepEqual(probe.needed, []); // a heartbeat opens no pairing page
+
+    // The pairing page stored a key: the socket authenticates with it from
+    // now on, and the heartbeat no longer says the browser is not paired.
+    probe.key = (await pairedProbe()).key;
+    client.afterPairing();
+    reports.length = 0;
+    await heartbeatOn(client, () => Promise.resolve(ws), answered);
+    assert.deepEqual(reports, [false]);
+  });
+});
+
+test('the heartbeat says so too when the desktop no longer holds the pairing this browser keeps', async () => {
+  await withMockSocket(async () => {
+    const probe = await pairedProbe();
+    const { client, reports } = notPairedClient(authFor(probe));
+    const answered = new Set<string>();
+    await heartbeatOn(
+      client,
+      async () => {
+        const ws = await openOwnSocket();
+        await refuseBegin(ws, 1, ErrorCode.NotPaired);
+        return ws;
+      },
+      answered
+    );
+    assert.ok(reports.length > 0);
+    assert.ok(
+      reports.every((r) => r === true),
+      String(reports)
+    );
+  });
+});
+
+test('a locked desktop, or a socket bound without a key, does not read as not paired', async () => {
+  await withMockSocket(async () => {
+    const probe = await pairedProbe();
+    const locked = notPairedClient(authFor(probe));
+    await heartbeatOn(
+      locked.client,
+      async () => {
+        const ws = await openOwnSocket();
+        await refuseBegin(ws, 1, ErrorCode.WalletLocked);
+        return ws;
+      },
+      new Set<string>()
+    );
+    assert.ok(locked.reports.length > 0);
+    assert.ok(
+      locked.reports.every((r) => r === false),
+      String(locked.reports)
+    );
+  });
+  await withMockSocket(async () => {
+    const keyless = notPairedClient(
+      authFor({ key: undefined, needed: [] }, false)
+    );
+    await heartbeatOn(keyless.client, openOwnSocket, new Set<string>());
+    assert.ok(keyless.reports.length > 0);
+    assert.ok(
+      keyless.reports.every((r) => r === false),
+      String(keyless.reports)
+    );
+  });
+});
+
+// Whether every report says `want`, and there is at least one.
+const allAre = (reports: Array<boolean | undefined>, want: boolean): boolean =>
+  reports.length > 0 && reports.every((r) => r === want);
+
+test('a bind that settles after its socket closed does not say the newer socket is not paired', async () => {
+  await withMockSocket(async () => {
+    const key = (await pairedProbe()).key;
+    let calls = 0;
+    let releaseStale: (k: CryptoKey | undefined) => void = () => undefined;
+    const stale = new Promise<CryptoKey | undefined>((r) => {
+      releaseStale = r;
+    });
+    // The first socket's own bind finds no key; a dApp's bind on it is still
+    // reading the key when that socket closes; the next socket reads the key.
+    const auth: SocketAuth = {
+      loadKey: () => {
+        calls++;
+        if (calls === 1) {
+          return Promise.resolve(undefined);
+        }
+        return calls === 2 ? stale : Promise.resolve(key);
+      },
+      pairingNeeded: () => undefined,
+      required: true,
+      nonce: () => hexBytes(AUTH_KAT.client_nonce),
+    };
+    const { client, reports } = notPairedClient(auth);
+    const answered = new Set<string>();
+    const first = await heartbeatOn(client, openOwnSocket, answered);
+    assert.ok(allAre(reports, true), String(reports));
+
+    const dapp = client.send(
+      makeRequest(AUTH_IID, 'rid-dapp', 'evm', DAPP, 'eth_requestAccounts')
+    );
+    dapp.catch(() => undefined);
+    await until(() => calls === 2, 'the dApp’s bind reading the key');
+    first.close();
+    await flush();
+
+    // The next socket's bind is refused for the lock: not a missing pairing.
+    const second = client.ping();
+    await until(
+      () =>
+        MockWebSocket.instances.some(
+          (w) => onOwnPort(w) && !isProbe(w) && w !== first
+        ),
+      'the next socket'
+    );
+    const next = MockWebSocket.instances.find(
+      (w) => onOwnPort(w) && !isProbe(w) && w !== first
+    ) as MockWebSocket;
+    next.emitOpen();
+    await refuseBegin(next, 1, ErrorCode.WalletLocked);
+    await flush();
+
+    // Only now does the closed socket's bind find no key.
+    releaseStale(undefined);
+    await dapp;
+    await flush();
+    reports.length = 0;
+    await until(
+      () => next.sentFrames().some((f) => f.method === 'sys_ping'),
+      'a ping on the next socket'
+    );
+    answerPings(next, answered);
+    await second;
+    await flush();
+    assert.ok(reports.length > 0);
+    assert.ok(allAre(reports, false), String(reports));
+  });
+});
+
+test('unlocking a desktop that no longer holds this browser’s pairing says so once the socket’s bind is refused', async () => {
+  await withMockSocket(async () => {
+    const probe = await pairedProbe();
+    const { client, reports } = notPairedClient(authFor(probe));
+    let ws: MockWebSocket | undefined;
+    await heartbeatOn(
+      client,
+      async () => {
+        ws = await openOwnSocket();
+        await refuseBegin(ws, 1, ErrorCode.WalletLocked);
+        return ws;
+      },
+      new Set<string>()
+    );
+    // Read unlocked: reported before the socket binds again.
+    assert.equal(reports[0], false);
+    await refuseBegin(ws as MockWebSocket, 2, ErrorCode.NotPaired);
+    await flush();
+    assert.equal(reports[reports.length - 1], true, String(reports));
+  });
+});
+
+// A dApp request queued on a client whose offline reports record what they say
+// about a failed handshake; returns the socket once it is open.
+async function openReportingWithAuth(): Promise<{
+  client: WsClient;
+  ws: MockWebSocket;
+  reqP: Promise<Response>;
+  offline: Array<boolean | undefined>;
+}> {
+  MockWebSocket.instances = [];
+  const offline: Array<boolean | undefined> = [];
+  const client = new WsClient(
+    AUTH_IID,
+    [AUTH_KAT.port],
+    (connected, _status, _version, _session, _notPaired, handshakeFailed) => {
+      if (!connected) {
+        offline.push(handshakeFailed);
+      }
+    },
+    undefined,
+    resumeStoreFor({ stored: SECRET_A, saved: [], lost: 0 }),
+    authFor(await pairedProbe())
+  );
+  const reqP = client.send(
+    makeRequest(AUTH_IID, 'rid-dapp', 'evm', DAPP, 'eth_requestAccounts')
+  );
+  reqP.catch(() => undefined);
+  const ws = await openManualSocket();
+  return { client, ws, reqP, offline };
+}
+
+// Answer the begin on `ws` with a desktop proof that does not verify.
+async function forgeProof(ws: MockWebSocket): Promise<void> {
+  await until(() => methods(ws).includes('sys_auth_begin'), 'the begin');
+  const forged = hexBytes(AUTH_KAT.server_mac);
+  forged[0] ^= 0x80;
+  ws.emitMessage(
+    authAnswer(frameOf(ws, 'sys_auth_begin')?.rid as string, true, {
+      result: {
+        ns: hexB64(AUTH_KAT.server_nonce),
+        mac: Buffer.from(forged).toString('base64'),
+      },
+    })
+  );
+}
+
+test('a desktop proof that does not verify is reported with the offline status, until a socket binds', async () => {
+  await withMockSocket(async () => {
+    const { client, ws, reqP, offline } = await openReportingWithAuth();
+    await forgeProof(ws);
+    assert.equal((await reqP).error?.code, ErrorCode.Disconnected);
+    await flush();
+    assert.ok(offline.length > 0);
+    assert.ok(allAre(offline, true), String(offline));
+
+    const next = await nextSocketAfter(client, ws);
+    await serveHandshake(next);
+    await until(() => methods(next).includes('eth_requestAccounts'), 'dApp');
+    offline.length = 0;
+    next.close();
+    await flush();
+    assert.ok(offline.length > 0);
+    assert.ok(allAre(offline, false), String(offline));
+  });
+});
+
+test('after a failed handshake, a connect pass that reaches no desktop is reported as plainly offline', async () => {
+  await withMockSocket(async () => {
+    const { client, ws, reqP, offline } = await openReportingWithAuth();
+    await forgeProof(ws);
+    await reqP;
+    await flush();
+    assert.ok(offline.includes(true));
+    offline.length = 0;
+    const ping = client.ping();
+    await flush();
+    const probe = lastSocket();
+    assert.ok(isProbe(probe), 'the port is probed again');
+    probe.emitRefused();
+    await ping;
+    await flush();
+    assert.ok(offline.length > 0);
+    assert.ok(allAre(offline, false), String(offline));
+  });
+});
+
+// Chromium holds back a new WebSocket of a worker whose recent ones failed, by
+// up to about 5 s: the probe of a desktop the person has just started may not
+// be dialled within the heartbeat's 2.5 s. A ping the person asked for (the
+// popup opening, its Try again) gives its whole port scan 6 s, each probe
+// getting what is left; the heartbeat's probes keep 2.5 s each, and the longer
+// budget ends with the pass that asked for it.
+async function withSilentProbes(
+  t: TestContext,
+  ports: number[],
+  body: (
+    client: WsClient,
+    statuses: boolean[],
+    settle: () => Promise<void>
+  ) => Promise<void>
+): Promise<void> {
+  const saved = (globalThis as { WebSocket?: unknown }).WebSocket;
+  (globalThis as { WebSocket?: unknown }).WebSocket = MockWebSocket;
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const settle = async (): Promise<void> => {
+    for (let i = 0; i < 5; i++) {
+      await new Promise((r) => setImmediate(r));
+    }
+  };
+  try {
+    MockWebSocket.instances = [];
+    const statuses: boolean[] = [];
+    const client = new WsClient(IID, ports, (c) => statuses.push(c));
+    await body(client, statuses, settle);
+  } finally {
+    t.mock.timers.reset();
+    (globalThis as { WebSocket?: unknown }).WebSocket = saved;
+  }
+}
+
+const pingUntilSettled = (client: WsClient, personAsked?: boolean) => {
+  const run = { done: false };
+  void client.ping(personAsked).then(() => {
+    run.done = true;
+  });
+  return run;
+};
+
+test('a ping the person asked for waits past 2.5 s for its probe, a heartbeat ping does not', async (t) => {
+  await withSilentProbes(t, [8114], async (client, statuses, settle) => {
+    const heartbeat = pingUntilSettled(client);
+    await settle();
+    assert.equal(MockWebSocket.instances.length, 1);
+    assert.ok(isProbe(lastSocket()));
+    t.mock.timers.tick(2500);
+    await settle();
+    assert.equal(heartbeat.done, true, 'the heartbeat gave up at 2.5 s');
+    assert.ok(statuses.length > 0 && statuses.every((c) => c === false));
+    const reported = statuses.length;
+
+    const asked = pingUntilSettled(client, true);
+    await settle();
+    assert.equal(MockWebSocket.instances.length, 2);
+    const probe = lastSocket();
+    assert.ok(isProbe(probe));
+    t.mock.timers.tick(2500);
+    await settle();
+    assert.equal(asked.done, false, 'the person’s ping still waits at 2.5 s');
+    assert.equal(probe.readyState, MockWebSocket.CONNECTING);
+    t.mock.timers.tick(3499);
+    await settle();
+    assert.equal(asked.done, false, 'and just before 6 s');
+    t.mock.timers.tick(1);
+    await settle();
+    assert.equal(asked.done, true, 'it gives up at 6 s');
+    assert.ok(statuses.length > reported, 'and reports offline');
+    assert.ok(statuses.every((c) => c === false));
+
+    // The next heartbeat is back on 2.5 s.
+    const after = pingUntilSettled(client);
+    await settle();
+    t.mock.timers.tick(2500);
+    await settle();
+    assert.equal(after.done, true, 'the longer wait ended with its pass');
+  });
+});
+
+test('a person-asked Auto scan gives up at 6 s in all, each port getting what is left', async (t) => {
+  const ports = [8114, 8274, 18114, 48114];
+  await withSilentProbes(t, ports, async (client, _statuses, settle) => {
+    // Every port silent: the first probe holds the whole budget.
+    const silent = pingUntilSettled(client, true);
+    await settle();
+    t.mock.timers.tick(5999);
+    await settle();
+    assert.equal(silent.done, false);
+    assert.equal(MockWebSocket.instances.length, 1);
+    t.mock.timers.tick(1);
+    await settle();
+    assert.equal(silent.done, true, 'the scan gave up at 6 s, not 4 x 6 s');
+    assert.equal(MockWebSocket.instances.length, 1, 'no port left a probe');
+
+    // The first port refused at 2 s: the second gets the 4 s left, and the
+    // scan still ends at 6 s.
+    MockWebSocket.instances = [];
+    const asked = pingUntilSettled(client, true);
+    await settle();
+    t.mock.timers.tick(2000);
+    lastSocket().emitRefused();
+    await settle();
+    assert.equal(MockWebSocket.instances.length, 2);
+    assert.ok(lastSocket().url.includes(':8274/'));
+    t.mock.timers.tick(3999);
+    await settle();
+    assert.equal(asked.done, false);
+    t.mock.timers.tick(1);
+    await settle();
+    assert.equal(asked.done, true, 'the second port got what was left');
+    assert.equal(MockWebSocket.instances.length, 2);
+
+    // The heartbeat still gives each port 2.5 s.
+    MockWebSocket.instances = [];
+    const heartbeat = pingUntilSettled(client);
+    await settle();
+    t.mock.timers.tick(2500);
+    await settle();
+    assert.equal(MockWebSocket.instances.length, 2, 'the next port probed');
+    for (let i = 0; i < 3; i++) {
+      t.mock.timers.tick(2500);
+      await settle();
+    }
+    assert.equal(heartbeat.done, true);
+    assert.equal(MockWebSocket.instances.length, 4);
   });
 });
