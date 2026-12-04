@@ -34,7 +34,15 @@ import { isExtensionPageSender } from './sender_policy';
 import { DesktopSessionWatch } from './desktop_session';
 import { BadgeFace, badgeFace, sameFace } from './badge_state';
 import { Web3Tabs } from './web3_tabs';
-import { PairingPromptGate, readPromptRecord } from './pairing_prompt';
+import {
+  PairingPromptGate,
+  PromptStore,
+  readPromptRecord,
+} from './pairing_prompt';
+import {
+  UnreachablePopupDeps,
+  showUnreachablePopup,
+} from './unreachable_popup';
 import { PairingWindow } from './pairing_window';
 import {
   PING_PERIOD_MIN_MINUTES,
@@ -60,7 +68,13 @@ let lastStatus: {
   status?: WalletStatus;
   incompatible: boolean;
   notPaired: boolean;
-} = { connected: false, incompatible: false, notPaired: false };
+  handshakeFailed: boolean;
+} = {
+  connected: false,
+  incompatible: false,
+  notPaired: false,
+  handshakeFailed: false,
+};
 
 // Has a heartbeat run since this worker started? The struct above reads
 // "offline" before the first one, which is indistinguishable from a genuinely
@@ -110,7 +124,8 @@ const router = new BackgroundRouter({
   send: async (wire) => (await getClient()).send(wire),
   iid: getIid,
   newRid: uuidv4,
-  desktopUnreachable: () => void showUnreachable(),
+  desktopUnreachable: (origin, tabId) =>
+    void showUnreachablePopup(unreachablePopup, origin, tabId),
 });
 
 function recordStatus(
@@ -118,7 +133,8 @@ function recordStatus(
   status?: WalletStatus,
   desktopVersion?: ProtocolVersion,
   desktopSession?: string,
-  notPaired?: boolean
+  notPaired?: boolean,
+  handshakeFailed?: boolean
 ): void {
   const verdict: VersionVerdict | undefined =
     connected && desktopVersion ? checkVersion(desktopVersion) : undefined;
@@ -127,6 +143,7 @@ function recordStatus(
     status,
     incompatible: verdict ? !verdict.compatible : false,
     notPaired: connected && notPaired === true,
+    handshakeFailed: !connected && handshakeFailed === true,
   };
   statusKnown = true;
   router.setVerdict(verdict);
@@ -198,17 +215,18 @@ const resumeStore: ResumeStore = {
 const PAIRING_PROMPTS_KEY = 'airnox.pairingPrompts';
 const PAIRING_WINDOW_KEY = 'airnox.pairingWindow';
 
-const promptGate = new PairingPromptGate({
+// A gate's record of origins, kept in storage.session under `key`.
+const sessionPromptStore = (key: string): PromptStore => ({
   load: async () =>
-    readPromptRecord(
-      (await browser.storage.session.get(PAIRING_PROMPTS_KEY))[
-        PAIRING_PROMPTS_KEY
-      ]
-    ),
+    readPromptRecord((await browser.storage.session.get(key))[key]),
   save: async (record) => {
-    await browser.storage.session.set({ [PAIRING_PROMPTS_KEY]: record });
+    await browser.storage.session.set({ [key]: record });
   },
 });
+
+const promptGate = new PairingPromptGate(
+  sessionPromptStore(PAIRING_PROMPTS_KEY)
+);
 
 const pairingWindow = new PairingWindow(
   {
@@ -403,11 +421,16 @@ browser.tabs.onRemoved.addListener((tabId) => {
 // `userInitiated` marks a ping the user asked for (the popup opening, Retry, a
 // settings change) rather than the alarm's own tick: it re-arms the fast cadence
 // even on a failure, because the person poking at the popup is the one about to
-// start the desktop.
-async function heartbeat(userInitiated = false): Promise<void> {
+// start the desktop. `personAsked` marks the popup's own status read (it opened,
+// or its Try again): its port scan gets one longer budget (ws_client.ts,
+// PERSON_SCAN_BUDGET_MS).
+async function heartbeat(
+  userInitiated = false,
+  personAsked = false
+): Promise<void> {
   try {
     const c = await getClient();
-    await c.ping();
+    await c.ping(personAsked);
   } catch {
     recordStatus(false);
   }
@@ -427,7 +450,8 @@ async function rearmHeartbeat(connected: boolean): Promise<void> {
 }
 
 // The popup asks for the current connection state (a fresh sys_ping) when it
-// opens and on Retry. It receives ONLY {connected, status, iid, port, version} —
+// opens and on Retry. It receives ONLY {connected, status, iid, port, version,
+// notPaired, handshakeFailed} —
 // never any wallet/account/asset data, which is desktop-only. The pairing page
 // relays its two pairing frames the same way, and the popup's Pair asks for the
 // pairing window. Every one of these messages is the extension pages' alone: the
@@ -491,7 +515,7 @@ browser.runtime.onMessage.addListener(
       return heartbeat(true);
     }
     return (async (): Promise<StatusReply> => {
-      await heartbeat(true);
+      await heartbeat(true, true);
       return {
         connected: lastStatus.connected,
         status: lastStatus.status,
@@ -506,6 +530,7 @@ browser.runtime.onMessage.addListener(
         // banner on a major mismatch.
         version: router.compatibilityVerdict,
         notPaired: lastStatus.notPaired,
+        handshakeFailed: lastStatus.handshakeFailed,
       };
     })();
   }
@@ -513,23 +538,30 @@ browser.runtime.onMessage.addListener(
 
 // ── the toolbar popup on a connect that found no desktop ─────────────────────
 // A dApp's connect was answered Disconnected (background_router.ts): the popup
-// opens at the icon with what to do. A fresh ping decides first, so a connect
-// that only timed out on a desktop that is running opens nothing. Where the
-// browser refuses (Firefox without a user action, no focused window) or lacks
-// openPopup, the tab's grey badge and its title say it instead, and the same
-// card shows when the person clicks the icon. A connect that found no pairing
-// opens the pairing window instead (socketAuth above), never this.
-async function showUnreachable(): Promise<void> {
-  await heartbeat(true);
-  if (lastStatus.connected) {
-    return;
-  }
-  try {
-    await browser.action.openPopup();
-  } catch {
-    // The badge carries the state; nothing else to do.
-  }
-}
+// opens at the icon with what to do, when unreachable_popup.ts admits it (the
+// active tab of its window, once per origin per cooldown, a fresh ping that
+// finds no desktop). Where the browser refuses (Firefox without a user action,
+// an unfocused window) or lacks openPopup, the tab's grey badge and its title
+// say it instead, and the same card shows when the person clicks the icon. A
+// connect that found no pairing opens the pairing window instead (socketAuth
+// above), never this.
+const UNREACHABLE_PROMPTS_KEY = 'airnox.unreachablePrompts';
+
+const unreachablePopup: UnreachablePopupDeps = {
+  activeWindowOf: async (tabId) => {
+    const tab = await browser.tabs.get(tabId);
+    return tab.active ? tab.windowId : undefined;
+  },
+  gate: new PairingPromptGate(sessionPromptStore(UNREACHABLE_PROMPTS_KEY)),
+  reachable: async () => {
+    await heartbeat(true);
+    return lastStatus.connected;
+  },
+  openPopup:
+    typeof browser.action?.openPopup === 'function'
+      ? (windowId) => browser.action.openPopup({ windowId })
+      : undefined,
+};
 
 function scheduleHeartbeat(): void {
   void browser.alarms.create(PING_ALARM, {

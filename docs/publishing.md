@@ -68,6 +68,10 @@ debugging port. Verify by hand before submitting:
 2. Start the desktop wallet (or `node e2e/desktop_stub.mjs` equivalent on 8114).
 3. Open a dApp and call `eth_requestAccounts`.
 4. Inspect the extension's permission panel for the loopback host permission.
+5. Stop the desktop wallet and call `eth_requestAccounts` again: the toolbar
+   popup opens on the "not connected" card or, where Firefox refuses
+   `action.openPopup()`, only the tab's grey badge changes, and the card shows
+   when the toolbar icon is clicked.
 
 If the permission is not granted at install, the fix is a deliberate design
 decision, not a workaround: request it explicitly at first use via

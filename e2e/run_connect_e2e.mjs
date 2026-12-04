@@ -76,7 +76,8 @@
 //      binds nothing).
 //  11. STATE-POPUP    → with no desktop listening, a dApp's passive calls open
 //      nothing and its connect (still answered 4900) opens the toolbar popup
-//      once, on the card that says to start the desktop app; once a desktop
+//      once, on the card that says to start the desktop app, and a second
+//      connect inside the cooldown asks for it no more; once a desktop
 //      that holds no pairing for this browser is up, the card's Try again
 //      turns it to the not-paired card, whose action is Pair, and the tab's
 //      badge says the browser is not paired.
@@ -1321,7 +1322,9 @@ async function pushChainScenario({ label, stubVersion, profileDir, log }) {
 
 // No desktop listening, then one that holds no pairing for this browser. The
 // worker's popup contexts are counted through runtime.getContexts, which sees
-// a popup action.openPopup opened whether or not the harness gets a page for it.
+// a popup action.openPopup opened whether or not the harness gets a page for it;
+// the browser keeps one popup however often it is asked, so the worker's
+// openPopup calls are counted too.
 async function statePopupScenario({ label, stubVersion, profileDir, log }) {
   return withExtension(
     {
@@ -1351,6 +1354,17 @@ async function statePopupScenario({ label, stubVersion, profileDir, log }) {
           method
         );
 
+      await sw.evaluate(() => {
+        const original = chrome.action.openPopup.bind(chrome.action);
+        globalThis.__openPopupCalls = 0;
+        chrome.action.openPopup = (...args) => {
+          globalThis.__openPopupCalls++;
+          return original(...args);
+        };
+      });
+      const openPopupCalls = () =>
+        sw.evaluate(() => globalThis.__openPopupCalls);
+
       await desktop.close();
       const passive = [await call('eth_accounts'), await call('eth_chainId')];
       await sleep(3000); // long enough for a popup to have opened, had one
@@ -1362,6 +1376,12 @@ async function statePopupScenario({ label, stubVersion, profileDir, log }) {
         await sleep(200);
         popupsAfterConnect = await popups();
       }
+      const callsAfterConnect = await openPopupCalls();
+      // A second connect from the same origin inside the cooldown: still
+      // answered 4900, and the popup is not asked for again.
+      const again = await call('eth_requestAccounts');
+      await sleep(3000);
+      const callsAfterAgain = await openPopupCalls();
 
       // The card, read in a tab of the popup's page (the opened popup itself
       // may not be a page the harness can reach).
@@ -1414,6 +1434,9 @@ async function statePopupScenario({ label, stubVersion, profileDir, log }) {
           popupsAfterPassive,
           connect,
           popupsAfterConnect,
+          callsAfterConnect,
+          again,
+          callsAfterAgain,
           offline,
           unpaired,
           badge,
@@ -1922,9 +1945,21 @@ function assertStatePopup(r, failures) {
   );
   check(
     failures,
-    'the connect did not open exactly one popup',
+    'the connect opened no popup',
     r.popupsAfterConnect === 1,
     String(r.popupsAfterConnect)
+  );
+  check(
+    failures,
+    'the connect did not ask for the popup exactly once',
+    r.callsAfterConnect === 1,
+    String(r.callsAfterConnect)
+  );
+  check(
+    failures,
+    'a second connect inside the cooldown was not answered 4900 or asked for the popup again',
+    r.again === 4900 && r.callsAfterAgain === 1,
+    `${r.again} ${r.callsAfterAgain}`
   );
   check(
     failures,

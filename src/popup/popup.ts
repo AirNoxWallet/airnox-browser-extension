@@ -64,8 +64,9 @@ async function loadThemeChoice(): Promise<ThemeChoice> {
 // What the status block's button does in the state last rendered.
 let statusAction: 'retry' | 'pair' | null = null;
 
-function render(reply: StatusReply): void {
-  const view = deriveStatusView(reply);
+async function render(reply: StatusReply): Promise<void> {
+  const paired = await readPaired(reply.iid);
+  const view = deriveStatusView(reply, paired);
   const status = el('status');
   status.classList.remove('checking');
   status.setAttribute('data-state', view.state);
@@ -92,7 +93,7 @@ function render(reply: StatusReply): void {
   iid.setAttribute('title', reply.iid);
   el('port').textContent = reply.port ? String(reply.port) : '—';
   el('portWarn').hidden = !view.portWarn;
-  void showPairing(reply.iid);
+  showPairing(paired);
 
   // Protocol-version incompatibility banner (which side to update).
   const banner = deriveVersionBanner(reply);
@@ -136,13 +137,17 @@ async function showPageHolders(): Promise<void> {
 }
 
 // Whether this instance holds a pairing key: read from the extension's own
-// IndexedDB (auth_key_store.ts), never from the desktop.
-async function showPairing(iid: string): Promise<void> {
-  let paired: boolean | undefined;
-  if (iid) {
-    const key = await loadAuthKey(iid).catch(() => null);
-    paired = key === null ? undefined : key !== undefined;
+// IndexedDB (auth_key_store.ts), never from the desktop. Undefined while
+// unknown (no iid yet, or the key could not be read).
+async function readPaired(iid: string): Promise<boolean | undefined> {
+  if (!iid) {
+    return undefined;
   }
+  const key = await loadAuthKey(iid).catch(() => null);
+  return key === null ? undefined : key !== undefined;
+}
+
+function showPairing(paired: boolean | undefined): void {
   const row = pairingRow(paired);
   el('pairState').textContent = row.value;
   el('pairState').title = row.detail;
@@ -183,10 +188,10 @@ async function refresh(): Promise<void> {
     const reply: StatusReply = await browser.runtime.sendMessage({
       type: STATUS_MESSAGE,
     });
-    render(reply);
+    await render(reply);
   } catch {
     // The service worker didn't answer — present it as offline.
-    render({ connected: false, iid: '', port: 0 });
+    await render({ connected: false, iid: '', port: 0 });
   } finally {
     inFlight = false;
   }

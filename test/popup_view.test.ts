@@ -278,3 +278,66 @@ test('the ready and locked states stay the compact status bar', () => {
   assert.equal(lk.card, false);
   assert.deepEqual(lk.action, { kind: 'retry', label: 'Retry' });
 });
+
+test('a desktop that refuses the pairing this browser keeps is not told apart as unpaired: the card says it does not recognise the browser, and pairs again', () => {
+  const kept = deriveStatusView(
+    {
+      connected: true,
+      status: 'unlocked',
+      iid: 'x',
+      port: 8114,
+      notPaired: true,
+    },
+    true
+  );
+  assert.equal(kept.state, 'unpaired');
+  assert.equal(kept.card, true);
+  assert.equal(kept.label, 'AirNox Wallet does not recognise this browser');
+  assert.equal(
+    kept.sublabel,
+    'If another profile is open, open the one you paired this browser with; otherwise pair again.'
+  );
+  assert.deepEqual(kept.action, { kind: 'pair', label: 'Pair again' });
+
+  // No key here, or none known: the browser is simply not paired.
+  for (const paired of [false, undefined]) {
+    const none = deriveStatusView(
+      {
+        connected: true,
+        status: 'locked',
+        iid: 'x',
+        port: 8114,
+        notPaired: true,
+      },
+      paired
+    );
+    assert.equal(none.label, 'This browser is not paired');
+    assert.deepEqual(none.action, { kind: 'pair', label: 'Pair' });
+  }
+});
+
+test('a desktop that answered but could not confirm this browser is not told to be started', () => {
+  for (const paired of [true, false, undefined]) {
+    const v = deriveStatusView(
+      { connected: false, iid: 'x', port: null, handshakeFailed: true },
+      paired
+    );
+    assert.equal(v.state, 'offline');
+    assert.equal(v.card, true);
+    assert.equal(v.label, 'AirNox Wallet could not confirm this browser');
+    assert.equal(
+      v.sublabel,
+      'Open the profile you paired this browser with, then try again, or pair again.'
+    );
+    assert.doesNotMatch(v.sublabel, /Start/);
+    assert.deepEqual(v.action, { kind: 'retry', label: 'Try again' });
+    assert.equal(v.portWarn, false);
+  }
+  const off = deriveStatusView({
+    connected: false,
+    iid: 'x',
+    port: null,
+    handshakeFailed: false,
+  });
+  assert.equal(off.label, 'AirNox Wallet is not connected');
+});

@@ -595,3 +595,38 @@ test('a passive call, a chain switch, or a connect refused for another reason as
 
   assert.equal(asked, 0);
 });
+
+test('the popup is asked for the origin the port is bound to and the tab its sender is in', async () => {
+  const asked: Array<[string, number | undefined]> = [];
+  const { deps } = makeDeps({
+    send: () => Promise.reject(new Error('cannot reach the desktop')),
+    desktopUnreachable: (origin, tabId) => {
+      asked.push([origin, tabId]);
+    },
+  });
+  const router = new BackgroundRouter(deps);
+  await router.handleRpc(boundPort(router), RPC);
+  // A sender whose tab carries no id (none the browser would give) names none.
+  const noId = new StubPort();
+  assert.equal(
+    router.openPort(noId, {
+      tab: {},
+      frameId: 0,
+      url: 'https://other.example/x',
+      origin: 'https://other.example',
+    }),
+    true
+  );
+  assert.equal(
+    router.handleHello(noId, {
+      kind: 'hello',
+      origin: 'https://other.example',
+    }),
+    true
+  );
+  await router.handleRpc(noId, { ...RPC, origin: 'https://other.example' });
+  assert.deepEqual(asked, [
+    [RPC.origin, 7],
+    ['https://other.example', undefined],
+  ]);
+});

@@ -113,9 +113,28 @@ export interface StatusView {
 // Map a heartbeat reply → the view. connected===false is offline regardless of
 // `status`; a desktop that holds no pairing for this browser is unpaired,
 // locked or not; a connected reply with no wallet_status is treated as locked
-// (conservative — never claim "ready to sign" without confirmation).
-export function deriveStatusView(reply: StatusReply): StatusView {
+// (conservative — never claim "ready to sign" without confirmation). `paired`
+// is whether this browser holds a pairing key (undefined while unknown), so the
+// card never contradicts the Pairing row under it.
+export function deriveStatusView(
+  reply: StatusReply,
+  paired?: boolean
+): StatusView {
   if (!reply.connected) {
+    if (reply.handshakeFailed === true) {
+      // A desktop answered, so it is running: what failed is the proof of
+      // this browser's pairing (another profile open, or one that no longer
+      // holds it).
+      return {
+        state: 'offline',
+        label: 'AirNox Wallet could not confirm this browser',
+        sublabel:
+          'Open the profile you paired this browser with, then try again, or pair again.',
+        action: { kind: 'retry', label: 'Try again' },
+        card: true,
+        portWarn: false,
+      };
+    }
     return {
       state: 'offline',
       label: 'AirNox Wallet is not connected',
@@ -126,6 +145,18 @@ export function deriveStatusView(reply: StatusReply): StatusView {
     };
   }
   if (reply.notPaired === true) {
+    if (paired === true) {
+      // This browser keeps a pairing the open profile does not hold.
+      return {
+        state: 'unpaired',
+        label: 'AirNox Wallet does not recognise this browser',
+        sublabel:
+          'If another profile is open, open the one you paired this browser with; otherwise pair again.',
+        action: { kind: 'pair', label: 'Pair again' },
+        card: true,
+        portWarn: false,
+      };
+    }
     return {
       state: 'unpaired',
       label: 'This browser is not paired',

@@ -36,8 +36,10 @@ export interface RouterDeps {
   newRid(): string;
   // A dApp's connect was answered Disconnected (4900): the desktop could not be
   // reached for it, or it could not prove the pairing. Called once per such
-  // attempt, after the dApp has its answer; the worker shows the toolbar popup.
-  desktopUnreachable?(): void;
+  // attempt, after the dApp has its answer, with the origin of the port it came
+  // on and the tab the browser says that port is in (undefined: none named);
+  // the worker decides whether to show the toolbar popup.
+  desktopUnreachable?(origin: string, tabId: number | undefined): void;
 }
 
 // The requests a dApp sends to connect, one per provider. Only these may raise
@@ -55,6 +57,8 @@ export class BackgroundRouter {
   // The origin the browser attests for each open content port (its sender), set
   // when the port connects.
   private readonly attested = new Map<PortPoster, string>();
+  // The tab the browser says each open content port is in, when it names one.
+  private readonly tabs = new Map<PortPoster, number>();
   // The ports bound by a `hello` that named their attested origin, with that
   // origin: an unsolicited event reaches only the page(s) it concerns, and a
   // request is sent to the desktop under this origin and no other.
@@ -74,6 +78,10 @@ export class BackgroundRouter {
       return false;
     }
     this.attested.set(port, origin);
+    const tabId = (sender?.tab as { id?: unknown }).id;
+    if (typeof tabId === 'number') {
+      this.tabs.set(port, tabId);
+    }
     return true;
   }
 
@@ -95,6 +103,7 @@ export class BackgroundRouter {
 
   dropPort(port: PortPoster): void {
     this.attested.delete(port);
+    this.tabs.delete(port);
     this.portOrigins.delete(port);
   }
 
@@ -188,20 +197,24 @@ export class BackgroundRouter {
         error: resp.error,
       });
       if (!resp.ok && resp.error?.code === ErrorCode.Disconnected) {
-        this.connectFailed(req);
+        this.connectFailed(port, origin, req);
       }
     } catch (e) {
       this.replyError(port, req.id, {
         code: ErrorCode.Disconnected,
         message: e instanceof Error ? e.message : 'transport error',
       });
-      this.connectFailed(req);
+      this.connectFailed(port, origin, req);
     }
   }
 
-  private connectFailed(req: PortRequest): void {
+  private connectFailed(
+    port: PortPoster,
+    origin: string,
+    req: PortRequest
+  ): void {
     if (CONNECT_METHODS.has(req.method)) {
-      this.deps.desktopUnreachable?.();
+      this.deps.desktopUnreachable?.(origin, this.tabs.get(port));
     }
   }
 

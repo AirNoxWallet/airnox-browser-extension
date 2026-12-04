@@ -91,6 +91,15 @@ const OPEN_TIMEOUT_MS = 4000;
 // A probe opens + sys_pings a candidate port; a port where something non-AirNox
 // listens opens but never sends a v2 reply, so the probe needs its own timeout.
 const PROBE_TIMEOUT_MS = 2500;
+// The time a ping the person asked for (the popup opening, its Try again) gives
+// its whole port scan, each probe getting what is left of it. Chromium holds
+// back a new WebSocket of a worker whose recent ones failed, by up to about 5 s;
+// an absent desktop fails every probe the heartbeat and a dApp's connects send,
+// so a probe of a desktop the person has just started may not even be dialled
+// within PROBE_TIMEOUT_MS, and the popup would say it is not running. One budget
+// for the scan, not one per port, keeps the popup's Checking state to about 6 s
+// when no desktop runs.
+const PERSON_SCAN_BUDGET_MS = 6000;
 
 // A throwaway, format-valid iid for discovery probes. The persisted iid is a
 // stable pairing handle, so it must NOT be sent to a candidate port until that
@@ -121,7 +130,12 @@ export type StatusListener = (
   // for this browser (never paired, or the desktop forgot it): the toolbar and
   // the popup say so. False when a socket bound, or when its bind was refused
   // for anything else (a locked wallet cannot tell).
-  notPaired?: boolean
+  notPaired?: boolean,
+  // Offline because the last desktop that answered failed the handshake (its
+  // proof, or ours, did not verify: another profile open, or a pairing it no
+  // longer holds). False once a socket binds, and when a connect pass reached
+  // no desktop at all.
+  handshakeFailed?: boolean
 ) => void;
 
 // Unsolicited push (accountsChanged / chainChanged / …) from the desktop. The
@@ -284,6 +298,8 @@ export class WsClient {
   // The last bind's refusal was NotPaired (see StatusListener). Cleared when a
   // bind has another outcome and when a pairing stores a new key.
   private notPaired = false;
+  // The last handshake failed (see StatusListener's handshakeFailed).
+  private handshakeFailed = false;
   // A pairing by code is under way: a new socket is left unbound for it rather
   // than authenticated with the key the pairing is replacing (a key that no
   // longer matches the desktop's would fail every handshake, and leave nothing
@@ -301,6 +317,10 @@ export class WsClient {
   // Connect passes the in-flight sequence may still spend; the maximum any of
   // its awaiting callers asked for (see ensureConnected). Zero when idle.
   private connectBudget = 0;
+  // The time each port scan of the in-flight sequence may take, each probe
+  // getting what is left of it: the longest any of its awaiting callers asked
+  // for (see ensureConnected). Null: each probe gets PROBE_TIMEOUT_MS.
+  private scanBudgetMs: number | null = null;
   private resolvedPort: number | null = null;
   private readonly pending = new Map<string, Pending>();
   // Holds the worker alive while ≥1 dApp request is in flight (sys_ping is
@@ -539,7 +559,8 @@ export class WsClient {
   }
 
   // Connect if the socket is not already open, spending at most `attempts`
-  // connect passes.
+  // connect passes, each pass's port scan taking at most `scanBudgetMs`
+  // (undefined: each probe at most PROBE_TIMEOUT_MS).
   //
   // ONE sequence runs at a time and every caller awaits it, so a heartbeat and a
   // dApp request landing together open one set of sockets, not two. The budget is
@@ -549,15 +570,22 @@ export class WsClient {
   // while a heartbeat joining a dApp connect cannot cut it short. A socket that
   // is open but still running its own handshake belongs to the sequence: a
   // caller waits for it rather than writing ahead of the handshake.
-  private ensureConnected(attempts: number): Promise<void> {
+  private ensureConnected(
+    attempts: number,
+    scanBudgetMs?: number
+  ): Promise<void> {
     if (!this.connecting && this.ws && this.ws.readyState === WebSocket.OPEN) {
       return Promise.resolve();
     }
     this.connectBudget = Math.max(this.connectBudget, attempts);
+    if (scanBudgetMs !== undefined) {
+      this.scanBudgetMs = Math.max(this.scanBudgetMs ?? 0, scanBudgetMs);
+    }
     if (!this.connecting) {
       this.connecting = this.connectSequence().finally(() => {
         this.connecting = null;
         this.connectBudget = 0;
+        this.scanBudgetMs = null;
       });
     }
     return this.connecting;
@@ -577,7 +605,7 @@ export class WsClient {
         // recovers when the desktop has moved to a different Auto port.
         this.resolvedPort = null;
         if (e instanceof HandshakeFailureError) {
-          this.onStatus?.(false);
+          this.reportOffline();
           throw e;
         }
         if (attempt < this.connectBudget - 1) {
@@ -586,7 +614,10 @@ export class WsClient {
         }
       }
     }
-    this.onStatus?.(false);
+    // No desktop answered this pass: whatever failed a handshake before is not
+    // what stands in the way now.
+    this.handshakeFailed = false;
+    this.reportOffline();
     throw new Error('cannot reach the AirNox Wallet desktop app');
   }
 
@@ -601,9 +632,15 @@ export class WsClient {
     if (this.ports.length === 0) {
       throw new Error('no candidate ports configured');
     }
-    const found = await resolveFirstReachablePort(this.ports, (p) =>
-      this.probePort(p)
-    );
+    const budget = this.scanBudgetMs;
+    const deadline = budget === null ? null : Date.now() + budget;
+    const found = await resolveFirstReachablePort(this.ports, (p) => {
+      if (deadline === null) {
+        return this.probePort(p, PROBE_TIMEOUT_MS);
+      }
+      const left = deadline - Date.now();
+      return left > 0 ? this.probePort(p, left) : Promise.resolve(false);
+    });
     if (found === null) {
       throw new Error('no AirNox v2 server found on the candidate ports');
     }
@@ -613,7 +650,7 @@ export class WsClient {
 
   // Open a throwaway socket to `port`, sys_ping it, and resolve true iff the
   // reply is an AirNox v2 frame. Always closes the probe socket.
-  private probePort(port: number): Promise<boolean> {
+  private probePort(port: number, timeoutMs: number): Promise<boolean> {
     return new Promise<boolean>((resolve) => {
       let settled = false;
       // PROBE_IID, not the real iid — the candidate may be a non-AirNox listener.
@@ -630,7 +667,7 @@ export class WsClient {
         }
         resolve(ok);
       };
-      const timer = setTimeout(() => done(false), PROBE_TIMEOUT_MS);
+      const timer = setTimeout(() => done(false), timeoutMs);
       ws.addEventListener('open', () => {
         try {
           ws.send(
@@ -745,7 +782,11 @@ export class WsClient {
     this.binding = flight;
     try {
       const { refused } = await flight;
-      this.notPaired = refused?.code === NOT_PAIRED_CODE;
+      // A bind that settles after its socket was replaced says nothing about
+      // the socket that replaced it.
+      if (this.ws === ws) {
+        this.notPaired = refused?.code === NOT_PAIRED_CODE;
+      }
       return refused;
     } finally {
       if (this.binding === flight) {
@@ -836,6 +877,7 @@ export class WsClient {
       throw e;
     }
     if (outcome.kind === 'failed') {
+      this.handshakeFailed = true;
       ws.close();
       throw new HandshakeFailureError(
         outcome.failure,
@@ -890,6 +932,7 @@ export class WsClient {
     this.sendResume(ws, presented);
     this.bound = true;
     this.bindWhenUnlocked = false;
+    this.handshakeFailed = false;
   }
 
   private sendResume(ws: WebSocket, presented: string | undefined): void {
@@ -1009,7 +1052,7 @@ export class WsClient {
       slot.reject(new Error('transport disconnected'));
     }
     this.pending.clear();
-    this.onStatus?.(false);
+    this.reportOffline();
   }
 
   // sys_ping heartbeat → drives the toolbar badge from the wallet's lock state.
@@ -1017,22 +1060,25 @@ export class WsClient {
   // per candidate port per tick and nothing more. A socket whose own handshake
   // the lock refused authenticates once the wallet reads unlocked, so it is
   // bound (and hears the desktop's pushes) before a dApp asks for anything.
-  async ping(): Promise<void> {
+  // `personAsked`: the popup asked (it opened, or its Try again), so the pass
+  // gives its port scan PERSON_SCAN_BUDGET_MS.
+  async ping(personAsked = false): Promise<void> {
     const req = makeRequest(this.iid, uuidv4(), 'sys', '', 'sys_ping');
     try {
+      if (personAsked) {
+        await this.ensureConnected(
+          PING_CONNECT_ATTEMPTS,
+          PERSON_SCAN_BUDGET_MS
+        );
+      }
       const resp = await this.send(req, PING_TIMEOUT_MS, PING_CONNECT_ATTEMPTS);
       const status = readWalletStatus(resp.result);
       const version = readDesktopVersion(resp.result) ?? undefined;
       if (version !== undefined) {
         this.desktopVersion = version;
       }
-      this.onStatus?.(
-        true,
-        status,
-        version,
-        readDesktopSession(resp.result),
-        this.notPaired
-      );
+      const session = readDesktopSession(resp.result);
+      this.onStatus?.(true, status, version, session, this.notPaired);
       const ws = this.ws;
       const port = this.wsPort;
       if (
@@ -1044,11 +1090,31 @@ export class WsClient {
         !this.binding
       ) {
         this.bindWhenUnlocked = false;
-        void this.ensureBound(ws, port, undefined).catch(() => undefined);
+        // The status above was read before this bind: a desktop that no longer
+        // holds this browser's pairing refuses it, and is reported so now
+        // rather than as ready to sign until the next heartbeat.
+        void this.ensureBound(ws, port, undefined)
+          .then(() => {
+            if (this.ws === ws) {
+              this.onStatus?.(true, status, version, session, this.notPaired);
+            }
+          })
+          .catch(() => undefined);
       }
     } catch {
-      this.onStatus?.(false);
+      this.reportOffline();
     }
+  }
+
+  private reportOffline(): void {
+    this.onStatus?.(
+      false,
+      undefined,
+      undefined,
+      undefined,
+      false,
+      this.handshakeFailed
+    );
   }
 }
 
