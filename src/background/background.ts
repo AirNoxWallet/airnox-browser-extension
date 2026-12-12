@@ -20,7 +20,6 @@ import {
   FORGET_ACCOUNTS_MESSAGE,
   OPEN_PAIRING_MESSAGE,
   PAIRED_MESSAGE,
-  PAIRING_WINDOW,
   PAIR_RELAY_MESSAGE,
   PortFrame,
   SETTINGS_CHANGED_MESSAGE,
@@ -43,7 +42,7 @@ import {
   UnreachablePopupDeps,
   showUnreachablePopup,
 } from './unreachable_popup';
-import { PairingWindow } from './pairing_window';
+import { PairingWindow, pairingWindowCreateDataOver } from './pairing_window';
 import {
   PING_PERIOD_MIN_MINUTES,
   nextPingPeriodMinutes,
@@ -204,7 +203,7 @@ const resumeStore: ResumeStore = {
 // The pairing key lives in IndexedDB as a non-extractable CryptoKey
 // (auth_key_store.ts); the worker only reads it, to authenticate each socket.
 // When a dApp's connect or EVM chain switch finds no pairing the desktop
-// accepts, the pairing page may open in its own small window, naming the dApp:
+// accepts, the pairing page may open in its own window, naming the dApp:
 // at most once per origin per cooldown (pairing_prompt.ts), since the switch
 // may come from a page's timer rather than the person's gesture. The toolbar
 // popup's Pair asks for the same window (OPEN_PAIRING_MESSAGE). Either way
@@ -249,10 +248,12 @@ const pairingWindow = new PairingWindow(
         () => false
       ),
     create: async (origin) => {
-      const created = await browser.windows.create({
-        url: browser.runtime.getURL(pairingPagePath(origin)),
-        ...PAIRING_WINDOW,
-      });
+      const created = await browser.windows.create(
+        await pairingWindowCreateDataOver(
+          browser.runtime.getURL(pairingPagePath(origin)),
+          () => browser.windows.getLastFocused()
+        )
+      );
       if (created.id === undefined) {
         throw new Error('the pairing window has no id');
       }

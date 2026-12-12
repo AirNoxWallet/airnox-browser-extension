@@ -2,9 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PairingWindow,
+  PairingWindowCreateData,
   PairingWindowRecord,
+  WindowBounds,
+  pairingWindowCreateData,
+  pairingWindowCreateDataOver,
   readPairingWindowRecord,
 } from '../src/background/pairing_window';
+import { PAIRING_WINDOW } from '../src/protocol/bridge';
 
 const A = 'https://a.app';
 
@@ -217,4 +222,136 @@ test('a record read back from storage is untrusted in shape', () => {
       JSON.stringify(junk)
     );
   }
+});
+
+const PAGE = 'chrome-extension://id/src/popup/pairing.html';
+
+const hasNoPosition = (data: PairingWindowCreateData, what: string) => {
+  assert.equal('left' in data, false, what);
+  assert.equal('top' in data, false, what);
+};
+
+test('the pairing window opens at its larger size', () => {
+  assert.deepEqual(PAIRING_WINDOW, { type: 'popup', width: 520, height: 440 });
+  const data = pairingWindowCreateData(PAGE, undefined);
+  assert.deepEqual(data, { url: PAGE, type: 'popup', width: 520, height: 440 });
+});
+
+test('the pairing window is centred over the browser window in front', () => {
+  // (1600 - 520) / 2 = 540, (1000 - 440) / 2 = 280.
+  assert.deepEqual(
+    pairingWindowCreateData(PAGE, {
+      left: 100,
+      top: 50,
+      width: 1600,
+      height: 1000,
+    }),
+    { url: PAGE, type: 'popup', width: 520, height: 440, left: 640, top: 330 }
+  );
+  // An odd remainder rounds down to a whole pixel.
+  const odd = pairingWindowCreateData(PAGE, {
+    left: 0,
+    top: 0,
+    width: 1601,
+    height: 1001,
+  });
+  assert.equal(odd.left, 540);
+  assert.equal(odd.top, 280);
+  // A maximised window on Windows starts 8 px before the screen's origin.
+  const maximised = pairingWindowCreateData(PAGE, {
+    left: -8,
+    top: -8,
+    width: 1936,
+    height: 1056,
+  });
+  assert.equal(maximised.left, 700);
+  assert.equal(maximised.top, 300);
+});
+
+test('a browser window smaller than the pairing window gets it at its own edge', () => {
+  const data = pairingWindowCreateData(PAGE, {
+    left: 30,
+    top: 40,
+    width: 300,
+    height: 200,
+  });
+  assert.equal(data.left, 30);
+  assert.equal(data.top, 40);
+  assert.equal(data.width, 520);
+  assert.equal(data.height, 440);
+});
+
+test('with no usable bounds the pairing window carries no position', () => {
+  const unusable: (WindowBounds | undefined)[] = [
+    undefined,
+    {},
+    { left: 1, top: 2, width: 800 },
+    { top: 2, width: 800, height: 600 },
+    { left: Number.NaN, top: 0, width: 800, height: 600 },
+    { left: 0, top: 0, width: Number.POSITIVE_INFINITY, height: 600 },
+    { left: 0.5, top: 0, width: 800, height: 600 },
+    { left: 0, top: 0, width: 0, height: 600 },
+    { left: 0, top: 0, width: 800, height: -600 },
+    { left: '0', top: 0, width: 800, height: 600 } as unknown as WindowBounds,
+    // Before the screen's origin: a screen left of or above the primary one.
+    { left: -1920, top: 0, width: 1920, height: 1080 },
+    { left: 0, top: -1080, width: 1920, height: 1080 },
+    { left: -8, top: -8, width: 400, height: 300 },
+  ];
+  for (const over of unusable) {
+    const data = pairingWindowCreateData(PAGE, over);
+    hasNoPosition(data, JSON.stringify(over));
+    assert.equal(data.url, PAGE);
+    assert.equal(data.width, 520);
+    assert.equal(data.height, 440);
+  }
+});
+
+test('a position is never negative and always starts on the browser window', () => {
+  const starts = [-40, -8, 0, 1, 7, 333, 2000];
+  const sizes = [1, 200, 519, 520, 521, 1000, 2561];
+  for (const left of starts) {
+    for (const top of starts) {
+      for (const width of sizes) {
+        for (const height of sizes) {
+          const over = { left, top, width, height };
+          const data = pairingWindowCreateData(PAGE, over);
+          if (data.left === undefined || data.top === undefined) {
+            hasNoPosition(data, JSON.stringify(over));
+            continue;
+          }
+          const what = JSON.stringify({ over, data });
+          assert.ok(Number.isSafeInteger(data.left), what);
+          assert.ok(Number.isSafeInteger(data.top), what);
+          assert.ok(data.left >= 0 && data.top >= 0, what);
+          assert.ok(data.left >= left && data.left < left + width, what);
+          assert.ok(data.top >= top && data.top < top + height, what);
+        }
+      }
+    }
+  }
+});
+
+test('the worker reads the browser window in front, and a failed read places nothing', async () => {
+  const centred = await pairingWindowCreateDataOver(PAGE, () =>
+    Promise.resolve({ left: 100, top: 50, width: 1600, height: 1000 })
+  );
+  assert.equal(centred.left, 640);
+  assert.equal(centred.top, 330);
+
+  const failed = await pairingWindowCreateDataOver(PAGE, () =>
+    Promise.reject(new Error('no window'))
+  );
+  hasNoPosition(failed, 'a failed read');
+  assert.deepEqual(failed, {
+    url: PAGE,
+    type: 'popup',
+    width: 520,
+    height: 440,
+  });
+
+  const unknown = await pairingWindowCreateDataOver(PAGE, () =>
+    Promise.resolve({})
+  );
+  hasNoPosition(unknown, 'unknown bounds');
 });

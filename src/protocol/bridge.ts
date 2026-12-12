@@ -245,10 +245,15 @@ export const OPEN_PAIRING_MESSAGE = 'airnox:open-pairing' as const;
 // a dApp's request finds no pairing the desktop accepts; then it carries that
 // dApp's origin, a label hint the page passes on to the desktop's code dialog.
 export const PAIRING_PAGE = 'src/popup/pairing.html';
+// Its size is the window's outer size, frame included: the page's longest
+// state (a long detail over the code field and its buttons) fits with no
+// scroll bar under a title bar, and under the address bar Firefox adds to a
+// popup window. The worker centres it over the browser window last in front
+// (pairingWindowCreateData in pairing_window.ts).
 export const PAIRING_WINDOW = {
   type: 'popup',
-  width: 400,
-  height: 360,
+  width: 520,
+  height: 440,
 } as const;
 
 export const pairingPagePath = (origin?: string): string =>
