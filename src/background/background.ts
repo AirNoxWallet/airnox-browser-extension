@@ -251,8 +251,9 @@ const pairingWindow = new PairingWindow(
       const created = await createPairingWindow(
         browser.runtime.getURL(pairingPagePath(origin)),
         {
-          // The polyfill types windowTypes on getAll's filter only; Chrome
-          // and Firefox take it on getLastFocused too.
+          // The polyfill types windowTypes on getAll's filter only. Chrome
+          // applies it on getLastFocused; Firefox accepts and ignores it
+          // there, so pairingWindowCreateData's type check does that work.
           lastFocused: (filter) =>
             browser.windows.getLastFocused(filter as Windows.GetAllGetInfoType),
           create: (data) => browser.windows.create(data),

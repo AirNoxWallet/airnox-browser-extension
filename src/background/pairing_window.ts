@@ -203,7 +203,10 @@ export const pairingWindowCreateData = (
 };
 
 // The filter the worker reads the browser window in front with: normal
-// browser windows only, never a popup a page opened.
+// browser windows only, never a popup a page opened. Chrome applies it;
+// Firefox ignores it on getLastFocused (with a console warning), so the
+// type check in pairingWindowCreateData is what keeps a page's popup out
+// there: keep both.
 export interface NormalWindowsFilter {
   windowTypes: 'normal'[];
 }
