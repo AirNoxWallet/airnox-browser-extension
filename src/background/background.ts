@@ -25,6 +25,7 @@ import {
   SETTINGS_CHANGED_MESSAGE,
   StatusReply,
   STATUS_MESSAGE,
+  WalletNotice,
   pairingPagePath,
 } from '../protocol/bridge';
 import { BackgroundRouter } from './background_router';
@@ -42,6 +43,11 @@ import {
   UnreachablePopupDeps,
   showUnreachablePopup,
 } from './unreachable_popup';
+import {
+  WALLET_NOTICE_COOLDOWN_MS,
+  WalletNoticeDeps,
+  showWalletNotice,
+} from './wallet_notice';
 import { PairingWindow, createPairingWindow } from './pairing_window';
 import {
   PING_PERIOD_MIN_MINUTES,
@@ -125,6 +131,8 @@ const router = new BackgroundRouter({
   newRid: uuidv4,
   desktopUnreachable: (origin, tabId) =>
     void showUnreachablePopup(unreachablePopup, origin, tabId),
+  walletRequest: (origin, tabId, kind, settled) =>
+    void showWalletNotice(walletNotice, origin, tabId, kind, settled),
 });
 
 function recordStatus(
@@ -457,7 +465,8 @@ async function rearmHeartbeat(connected: boolean): Promise<void> {
 
 // The popup asks for the current connection state (a fresh sys_ping) when it
 // opens and on Retry. It receives ONLY {connected, status, iid, port, version,
-// notPaired, handshakeFailed} —
+// notPaired, handshakeFailed, notice} — the notice names only the kind and the
+// origin of a site's request the desktop is asking about —
 // never any wallet/account/asset data, which is desktop-only. The pairing page
 // relays its two pairing frames the same way, and the popup's Pair asks for the
 // pairing window. Every one of these messages is the extension pages' alone: the
@@ -537,6 +546,7 @@ browser.runtime.onMessage.addListener(
         version: router.compatibilityVerdict,
         notPaired: lastStatus.notPaired,
         handshakeFailed: lastStatus.handshakeFailed,
+        notice: currentNotice,
       };
     })();
   }
@@ -567,6 +577,48 @@ const unreachablePopup: UnreachablePopupDeps = {
     typeof browser.action?.openPopup === 'function'
       ? (windowId) => browser.action.openPopup({ windowId })
       : undefined,
+};
+
+// ── the toolbar popup on a request the desktop asks the person about ────────
+// A dApp's connect or sign request went to the desktop, which asks the person
+// in its own window: the popup opens at the icon on its "Switch to AirNox
+// Wallet" card, when wallet_notice.ts admits it (the active tab of its window,
+// once per origin per 30 seconds, a request still unanswered after a moment,
+// a fresh ping that finds the desktop and its pairing). The card's notice is
+// held here until the request has its answer, and the status reply carries
+// it; a worker evicted meanwhile has lost the request too.
+const WALLET_NOTICE_PROMPTS_KEY = 'airnox.walletNoticePrompts';
+
+let currentNotice: WalletNotice | undefined;
+
+const walletNotice: WalletNoticeDeps = {
+  activeWindowOf: (tabId) => unreachablePopup.activeWindowOf(tabId),
+  gate: new PairingPromptGate(
+    sessionPromptStore(WALLET_NOTICE_PROMPTS_KEY),
+    Date.now,
+    WALLET_NOTICE_COOLDOWN_MS
+  ),
+  ready: async () => {
+    await heartbeat();
+    return (
+      lastStatus.connected &&
+      !lastStatus.notPaired &&
+      !lastStatus.handshakeFailed
+    );
+  },
+  wait: (ms) =>
+    new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    }),
+  show: (notice) => {
+    currentNotice = notice;
+    return () => {
+      if (currentNotice === notice) {
+        currentNotice = undefined;
+      }
+    };
+  },
+  openPopup: unreachablePopup.openPopup,
 };
 
 function scheduleHeartbeat(): void {

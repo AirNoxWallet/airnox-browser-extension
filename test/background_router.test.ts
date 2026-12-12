@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   BackgroundRouter,
   RouterDeps,
+  walletRequestKind,
 } from '../src/background/background_router';
 import { OutboundFrame, PortPoster } from '../src/background/post_to_port';
 import { SenderLike } from '../src/background/sender_policy';
@@ -629,4 +630,152 @@ test('the popup is asked for the origin the port is bound to and the tab its sen
     [RPC.origin, 7],
     ['https://other.example', undefined],
   ]);
+});
+
+// ── the switch-to-the-wallet popup on a request the desktop asks about ──────
+
+const SIGNS: Array<[PortRequest['ns'], string]> = [
+  ['evm', 'personal_sign'],
+  ['evm', 'eth_signTypedData_v4'],
+  ['evm', 'eth_sendTransaction'],
+  ['wstd', 'solana:signMessage'],
+  ['wstd', 'solana:signTransaction'],
+  ['wstd', 'solana:signAndSendTransaction'],
+  ['wstd', 'sui:signPersonalMessage'],
+  ['wstd', 'sui:signTransaction'],
+  ['wstd', 'sui:signAndExecuteTransaction'],
+  ['tonconnect', 'tonConnect_sendTransaction'],
+  ['tonconnect', 'tonConnect_signData'],
+  ['tron', 'tron_signMessageV2'],
+  ['tron', 'tron_signTransaction'],
+];
+
+const CONNECTS: Array<[PortRequest['ns'], string]> = [
+  ['evm', 'eth_requestAccounts'],
+  ['evm', 'wallet_requestPermissions'],
+  ['wstd', 'standard:connect'],
+  ['tonconnect', 'tonConnect_connect'],
+  ['tron', 'tron_requestAccounts'],
+];
+
+test('every connect and every sign request tells the worker once, before it is sent, with its kind, origin and tab', async () => {
+  const told: Array<[string, number | undefined, string]> = [];
+  let sentBeforeTold = 0;
+  const { deps, sent } = makeDeps({
+    walletRequest: (origin, tabId, kind) => {
+      told.push([origin, tabId, kind]);
+      sentBeforeTold += sent.length - (told.length - 1);
+    },
+  });
+  const router = new BackgroundRouter(deps);
+  const port = boundPort(router);
+  for (const [ns, method] of CONNECTS) {
+    await router.handleRpc(port, connectOf(ns, method));
+  }
+  for (const [ns, method] of SIGNS) {
+    await router.handleRpc(port, connectOf(ns, method));
+  }
+  assert.equal(sentBeforeTold, 0);
+  assert.equal(sent.length, CONNECTS.length + SIGNS.length);
+  assert.deepEqual(told, [
+    ...CONNECTS.map(() => [RPC.origin, 7, 'connect']),
+    ...SIGNS.map(() => [RPC.origin, 7, 'sign']),
+  ]);
+});
+
+test('walletRequestKind names the connects and the signs, and nothing else', () => {
+  for (const [, method] of CONNECTS) {
+    assert.equal(walletRequestKind(method), 'connect');
+  }
+  for (const [, method] of SIGNS) {
+    assert.equal(walletRequestKind(method), 'sign');
+  }
+  for (const method of [
+    'eth_accounts',
+    'eth_chainId',
+    'net_version',
+    'wallet_switchEthereumChain',
+    'tonConnect_restoreConnection',
+    'tonConnect_disconnect',
+    'standard:disconnect',
+    'tron_sendRawTransaction',
+  ]) {
+    assert.equal(walletRequestKind(method), undefined);
+  }
+});
+
+test('a passive call or a chain switch tells the worker nothing', async () => {
+  let told = 0;
+  const { deps } = makeDeps({
+    walletRequest: () => {
+      told++;
+    },
+  });
+  const router = new BackgroundRouter(deps);
+  const port = boundPort(router);
+  for (const method of [
+    'eth_accounts',
+    'eth_chainId',
+    'wallet_switchEthereumChain',
+    'tron_sendRawTransaction',
+  ]) {
+    await router.handleRpc(port, connectOf('evm', method));
+  }
+  assert.equal(told, 0);
+});
+
+test('the request settles once its answer is in, whether the desktop answered or failed', async () => {
+  let answer: (r: Response) => void = () => undefined;
+  let settledSeen = false;
+  const { deps } = makeDeps({
+    send: () =>
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      }),
+    walletRequest: (_o, _t, _k, settled) => {
+      void settled.then(() => {
+        settledSeen = true;
+      });
+    },
+  });
+  const router = new BackgroundRouter(deps);
+  const port = boundPort(router);
+  const call = router.handleRpc(port, connectOf('evm', 'personal_sign'));
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(settledSeen, false);
+  answer(okResponse('0xsig'));
+  await call;
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(settledSeen, true);
+  assert.equal(asResult(port.sent[0]).result, '0xsig');
+
+  let failedSettled = false;
+  const failing = new BackgroundRouter(
+    makeDeps({
+      send: () => Promise.reject(new Error('cannot reach the desktop')),
+      walletRequest: (_o, _t, _k, settled) => {
+        void settled.then(() => {
+          failedSettled = true;
+        });
+      },
+    }).deps
+  );
+  const fport = boundPort(failing);
+  await failing.handleRpc(fport, connectOf('evm', 'personal_sign'));
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(failedSettled, true);
+  assert.equal(asResult(fport.sent[0]).error?.code, ErrorCode.Disconnected);
+});
+
+test('a worker hook that throws never stops the request', async () => {
+  const { deps, sent } = makeDeps({
+    walletRequest: () => {
+      throw new Error('broken hook');
+    },
+  });
+  const router = new BackgroundRouter(deps);
+  const port = boundPort(router);
+  await router.handleRpc(port, connectOf('evm', 'personal_sign'));
+  assert.equal(sent.length, 1);
+  assert.equal(asResult(port.sent[0]).result, 'OK');
 });

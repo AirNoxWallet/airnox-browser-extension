@@ -220,6 +220,17 @@ export interface StatusReply {
   version?: VersionVerdict; // protocol-compatibility verdict (when a version is known)
   notPaired?: boolean; // connected, but the desktop holds no pairing for this browser
   handshakeFailed?: boolean; // offline: the desktop that answered could not confirm this browser
+  notice?: WalletNotice; // a site's request the desktop app is asking the person about now
+}
+
+// A site's connect or sign request that is waiting on the person in the
+// desktop app: the popup tells them to switch to it. `origin` is the origin the
+// browser attested for the requesting page.
+export type WalletNoticeKind = 'connect' | 'sign';
+
+export interface WalletNotice {
+  kind: WalletNoticeKind;
+  origin: string;
 }
 
 // ── pairing page <-> background SW ───────────────────────────────────────────
