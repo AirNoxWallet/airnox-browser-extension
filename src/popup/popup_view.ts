@@ -89,7 +89,12 @@ export function parseManualPort(raw: string): number | null {
   return Number.isInteger(n) && n > 1024 && n <= 65535 ? n : null;
 }
 
-export type ConnState = 'unlocked' | 'locked' | 'offline' | 'unpaired';
+export type ConnState =
+  | 'unlocked'
+  | 'locked'
+  | 'offline'
+  | 'unpaired'
+  | 'notice';
 
 // The status block's one action: re-ping the desktop, or open the pairing
 // window (the same as the Pairing row's Pair).
@@ -105,14 +110,15 @@ export interface StatusView {
   sublabel: string; // one-line context / guidance
   action: StatusAction | null; // the block's one action, if any
   // The block is a card (its title, its lines, its action as a full-width
-  // button) for a state that stops every dApp: no desktop, or no pairing.
+  // button) for a state that stops every dApp (no desktop, or no pairing),
+  // and for a site's request the desktop app is asking the person about.
   card: boolean;
   portWarn: boolean; // flag the port row (a wrong port is a common offline cause)
 }
 
 // Map a heartbeat reply → the view. connected===false is offline regardless of
 // `status`; a desktop that holds no pairing for this browser is unpaired,
-// locked or not; a connected reply with no wallet_status is treated as locked
+// locked or not; a site's request the desktop is asking about comes next; a connected reply with no wallet_status is treated as locked
 // (conservative — never claim "ready to sign" without confirmation). `paired`
 // is whether this browser holds a pairing key (undefined while unknown), so the
 // card never contradicts the Pairing row under it.
@@ -163,6 +169,21 @@ export function deriveStatusView(
       sublabel:
         'Pair it with AirNox Wallet to connect sites: type the code the desktop app shows.',
       action: { kind: 'pair', label: 'Pair' },
+      card: true,
+      portWarn: false,
+    };
+  }
+  if (reply.notice) {
+    // The desktop app is asking the person about a site's request in its own
+    // window. The origin is shown whole: it is what they check there.
+    return {
+      state: 'notice',
+      label: 'Switch to AirNox Wallet',
+      sublabel:
+        reply.notice.kind === 'connect'
+          ? `Choose the wallet to connect to ${reply.notice.origin} in AirNox Wallet.`
+          : `Review and approve the request from ${reply.notice.origin} in AirNox Wallet.`,
+      action: null,
       card: true,
       portWarn: false,
     };

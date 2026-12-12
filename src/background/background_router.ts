@@ -9,6 +9,7 @@ import {
   PortHello,
   PortRequest,
   PortResult,
+  WalletNoticeKind,
   requestFieldsProblem,
 } from '../protocol/bridge';
 import {
@@ -40,6 +41,18 @@ export interface RouterDeps {
   // on and the tab the browser says that port is in (undefined: none named);
   // the worker decides whether to show the toolbar popup.
   desktopUnreachable?(origin: string, tabId: number | undefined): void;
+  // A connect or a sign request is going to the desktop, which asks the person
+  // about it in its own window. Called once per such request, just before it
+  // is sent, with the origin of its port, the tab its sender is in (undefined:
+  // none named), its kind, and `settled`, which resolves once the request has
+  // its answer, whatever it is; the worker decides whether to show the toolbar
+  // popup.
+  walletRequest?(
+    origin: string,
+    tabId: number | undefined,
+    kind: WalletNoticeKind,
+    settled: Promise<void>
+  ): void;
 }
 
 // The requests a dApp sends to connect, one per provider. Only these may raise
@@ -52,6 +65,37 @@ const CONNECT_METHODS: ReadonlySet<string> = new Set([
   'tonConnect_connect',
   'tron_requestAccounts',
 ]);
+
+// The requests the desktop asks the person to sign or send, one or more per
+// provider. With the connects above they may raise the switch-to-the-wallet
+// popup; a broadcast of a transaction the page already signed
+// (tron_sendRawTransaction) asks the person nothing, so it raises nothing.
+const SIGN_METHODS: ReadonlySet<string> = new Set([
+  'personal_sign',
+  'eth_signTypedData_v4',
+  'eth_sendTransaction',
+  'solana:signMessage',
+  'solana:signTransaction',
+  'solana:signAndSendTransaction',
+  'sui:signPersonalMessage',
+  'sui:signTransaction',
+  'sui:signAndExecuteTransaction',
+  'tonConnect_sendTransaction',
+  'tonConnect_signData',
+  'tron_signMessageV2',
+  'tron_signTransaction',
+]);
+
+// What the desktop asks the person about a request: to pick a wallet, to sign,
+// or nothing (undefined).
+export function walletRequestKind(
+  method: string
+): WalletNoticeKind | undefined {
+  if (CONNECT_METHODS.has(method)) {
+    return 'connect';
+  }
+  return SIGN_METHODS.has(method) ? 'sign' : undefined;
+}
 
 export class BackgroundRouter {
   // The origin the browser attests for each open content port (its sender), set
@@ -188,7 +232,7 @@ export class BackgroundRouter {
         req.params,
         req.chain
       );
-      const resp = await this.deps.send(wire);
+      const resp = await this.sendWatched(wire, port, origin, req.method);
       postToPort(port, {
         kind: 'rpc-result',
         id: req.id,
@@ -205,6 +249,34 @@ export class BackgroundRouter {
         message: e instanceof Error ? e.message : 'transport error',
       });
       this.connectFailed(port, origin, req);
+    }
+  }
+
+  // Send `wire`, and tell the worker first when it is a request the desktop
+  // asks the person about, with a promise that settles with its answer.
+  private async sendWatched(
+    wire: Request,
+    port: PortPoster,
+    origin: string,
+    method: string
+  ): Promise<Response> {
+    const kind = walletRequestKind(method);
+    if (kind === undefined || !this.deps.walletRequest) {
+      return this.deps.send(wire);
+    }
+    let settle: () => void = () => undefined;
+    const settled = new Promise<void>((resolve) => {
+      settle = resolve;
+    });
+    try {
+      this.deps.walletRequest(origin, this.tabs.get(port), kind, settled);
+    } catch {
+      // The popup is a hint: the request goes out whatever happened to it.
+    }
+    try {
+      return await this.deps.send(wire);
+    } finally {
+      settle();
     }
   }
 

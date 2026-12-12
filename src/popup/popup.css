@@ -579,8 +579,14 @@ body.pairing-page {
 .status[data-state='error'] .dot {
   background: var(--s-danger);
 }
-.status[data-state='info'] .dot {
+.status[data-state='info'] .dot,
+.status[data-state='notice'] .dot {
   background: var(--s-accent);
+}
+/* The switch-to-the-wallet card names the site's origin whole: a long one
+ * wraps anywhere rather than run out of the card. */
+.status[data-state='notice'] .sublabel {
+  overflow-wrap: anywhere;
 }
 .pair-form {
   display: flex;

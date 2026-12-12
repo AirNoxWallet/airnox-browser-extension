@@ -341,3 +341,74 @@ test('a desktop that answered but could not confirm this browser is not told to 
   });
   assert.equal(off.label, 'AirNox Wallet is not connected');
 });
+
+// ── the switch-to-the-wallet card ─────────────────────────────────────────────
+
+const LONG_ORIGIN =
+  'https://a-very-long-subdomain-name-that-a-site-might-choose.app.example.com:8443';
+
+test('a site’s connect the desktop is asking about is the switch card: pick a wallet, the origin whole', () => {
+  for (const status of ['unlocked', 'locked', undefined] as const) {
+    const v = deriveStatusView({
+      connected: true,
+      status,
+      iid: 'x',
+      port: 8114,
+      notice: { kind: 'connect', origin: LONG_ORIGIN },
+    });
+    assert.equal(v.state, 'notice');
+    assert.equal(v.card, true);
+    assert.equal(v.label, 'Switch to AirNox Wallet');
+    assert.equal(
+      v.sublabel,
+      `Choose the wallet to connect to ${LONG_ORIGIN} in AirNox Wallet.`
+    );
+    assert.equal(v.action, null);
+    assert.equal(v.portWarn, false);
+  }
+});
+
+test('a sign request is the switch card: review and approve, the origin whole', () => {
+  const v = deriveStatusView({
+    connected: true,
+    status: 'unlocked',
+    iid: 'x',
+    port: 8114,
+    notice: { kind: 'sign', origin: LONG_ORIGIN },
+  });
+  assert.equal(v.label, 'Switch to AirNox Wallet');
+  assert.equal(
+    v.sublabel,
+    `Review and approve the request from ${LONG_ORIGIN} in AirNox Wallet.`
+  );
+  assert.ok(v.sublabel.includes(LONG_ORIGIN));
+  assert.equal(v.action, null);
+});
+
+test('the not-connected, could-not-confirm and not-paired cards win over a notice', () => {
+  const notice = { kind: 'sign', origin: 'https://a.app' } as const;
+  const off = deriveStatusView({
+    connected: false,
+    iid: 'x',
+    port: null,
+    notice,
+  });
+  assert.equal(off.label, 'AirNox Wallet is not connected');
+  const failed = deriveStatusView({
+    connected: false,
+    iid: 'x',
+    port: null,
+    handshakeFailed: true,
+    notice,
+  });
+  assert.equal(failed.label, 'AirNox Wallet could not confirm this browser');
+  const unpaired = deriveStatusView({
+    connected: true,
+    status: 'unlocked',
+    iid: 'x',
+    port: 8114,
+    notPaired: true,
+    notice,
+  });
+  assert.equal(unpaired.label, 'This browser is not paired');
+});
