@@ -8,7 +8,7 @@
 // The SW may be evicted between requests (the WsClient reconnects lazily on the
 // next send); the singletons below are re-created on a fresh SW start.
 
-import browser, { type Runtime } from 'webextension-polyfill';
+import browser, { type Runtime, type Windows } from 'webextension-polyfill';
 import { v4 as uuidv4 } from 'uuid';
 import {
   ProtocolVersion,
@@ -42,7 +42,7 @@ import {
   UnreachablePopupDeps,
   showUnreachablePopup,
 } from './unreachable_popup';
-import { PairingWindow, pairingWindowCreateDataOver } from './pairing_window';
+import { PairingWindow, createPairingWindow } from './pairing_window';
 import {
   PING_PERIOD_MIN_MINUTES,
   nextPingPeriodMinutes,
@@ -248,11 +248,15 @@ const pairingWindow = new PairingWindow(
         () => false
       ),
     create: async (origin) => {
-      const created = await browser.windows.create(
-        await pairingWindowCreateDataOver(
-          browser.runtime.getURL(pairingPagePath(origin)),
-          () => browser.windows.getLastFocused()
-        )
+      const created = await createPairingWindow(
+        browser.runtime.getURL(pairingPagePath(origin)),
+        {
+          // The polyfill types windowTypes on getAll's filter only; Chrome
+          // and Firefox take it on getLastFocused too.
+          lastFocused: (filter) =>
+            browser.windows.getLastFocused(filter as Windows.GetAllGetInfoType),
+          create: (data) => browser.windows.create(data),
+        }
       );
       if (created.id === undefined) {
         throw new Error('the pairing window has no id');

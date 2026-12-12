@@ -6,7 +6,7 @@ import {
   PairingWindowRecord,
   WindowBounds,
   pairingWindowCreateData,
-  pairingWindowCreateDataOver,
+  createPairingWindow,
   readPairingWindowRecord,
 } from '../src/background/pairing_window';
 import { PAIRING_WINDOW } from '../src/protocol/bridge';
@@ -268,17 +268,51 @@ test('the pairing window is centred over the browser window in front', () => {
   assert.equal(maximised.top, 300);
 });
 
-test('a browser window smaller than the pairing window gets it at its own edge', () => {
-  const data = pairingWindowCreateData(PAGE, {
+test('a browser window smaller than the pairing window gives no position', () => {
+  for (const over of [
+    { left: 30, top: 40, width: 300, height: 200 },
+    { left: 1600, top: 850, width: 300, height: 200 },
+    { left: 30, top: 40, width: 519, height: 1000 },
+    { left: 30, top: 40, width: 1600, height: 439 },
+  ]) {
+    const data = pairingWindowCreateData(PAGE, over);
+    hasNoPosition(data, JSON.stringify(over));
+    assert.equal(data.width, 520);
+    assert.equal(data.height, 440);
+  }
+  // Exactly the pairing window's size: it lands on the browser window.
+  const same = pairingWindowCreateData(PAGE, {
     left: 30,
     top: 40,
-    width: 300,
-    height: 200,
+    width: 520,
+    height: 440,
   });
-  assert.equal(data.left, 30);
-  assert.equal(data.top, 40);
-  assert.equal(data.width, 520);
-  assert.equal(data.height, 440);
+  assert.equal(same.left, 30);
+  assert.equal(same.top, 40);
+});
+
+test('a window that is not a normal browser window gives no position', () => {
+  for (const type of ['popup', 'panel', 'app', 'devtools']) {
+    hasNoPosition(
+      pairingWindowCreateData(PAGE, {
+        type,
+        left: 100,
+        top: 50,
+        width: 1600,
+        height: 1000,
+      }),
+      type
+    );
+  }
+  const normal = pairingWindowCreateData(PAGE, {
+    type: 'normal',
+    left: 100,
+    top: 50,
+    width: 1600,
+    height: 1000,
+  });
+  assert.equal(normal.left, 640);
+  assert.equal(normal.top, 330);
 });
 
 test('with no usable bounds the pairing window carries no position', () => {
@@ -324,34 +358,79 @@ test('a position is never negative and always starts on the browser window', () 
           assert.ok(Number.isSafeInteger(data.left), what);
           assert.ok(Number.isSafeInteger(data.top), what);
           assert.ok(data.left >= 0 && data.top >= 0, what);
-          assert.ok(data.left >= left && data.left < left + width, what);
-          assert.ok(data.top >= top && data.top < top + height, what);
+          // Inside the browser window, whole.
+          assert.ok(data.left >= left, what);
+          assert.ok(data.left + data.width <= left + width, what);
+          assert.ok(data.top >= top, what);
+          assert.ok(data.top + data.height <= top + height, what);
         }
       }
     }
   }
 });
 
-test('the worker reads the browser window in front, and a failed read places nothing', async () => {
-  const centred = await pairingWindowCreateDataOver(PAGE, () =>
-    Promise.resolve({ left: 100, top: 50, width: 1600, height: 1000 })
-  );
-  assert.equal(centred.left, 640);
-  assert.equal(centred.top, 330);
+// The worker's windows API for createPairingWindow: what the browser window in
+// front reads as, every filter and create it was asked for, and the creates it
+// refuses.
+function placementOps(front: () => Promise<WindowBounds>, refuse = 0) {
+  const state = {
+    filters: [] as unknown[],
+    creates: [] as PairingWindowCreateData[],
+    refuse,
+  };
+  const ops = {
+    lastFocused: (filter: unknown) => {
+      state.filters.push(filter);
+      return front();
+    },
+    create: (data: PairingWindowCreateData) => {
+      state.creates.push(data);
+      if (state.refuse > 0) {
+        state.refuse--;
+        return Promise.reject(new Error('Invalid value for bounds'));
+      }
+      return Promise.resolve(state.creates.length);
+    },
+  };
+  return { state, ops };
+}
 
-  const failed = await pairingWindowCreateDataOver(PAGE, () =>
-    Promise.reject(new Error('no window'))
-  );
-  hasNoPosition(failed, 'a failed read');
-  assert.deepEqual(failed, {
-    url: PAGE,
-    type: 'popup',
-    width: 520,
-    height: 440,
-  });
+const FRONT = { type: 'normal', left: 100, top: 50, width: 1600, height: 1000 };
+const UNPLACED = { url: PAGE, type: 'popup', width: 520, height: 440 };
 
-  const unknown = await pairingWindowCreateDataOver(PAGE, () =>
-    Promise.resolve({})
-  );
-  hasNoPosition(unknown, 'unknown bounds');
+test('the worker reads only normal browser windows, and centres over the one in front', async () => {
+  const { state, ops } = placementOps(() => Promise.resolve(FRONT));
+  assert.equal(await createPairingWindow(PAGE, ops), 1);
+  assert.deepEqual(state.filters, [{ windowTypes: ['normal'] }]);
+  assert.deepEqual(state.creates, [{ ...UNPLACED, left: 640, top: 330 }]);
+});
+
+test('a failed read of the window in front opens the window with no position', async () => {
+  for (const front of [
+    () => Promise.reject(new Error('no window')),
+    () => Promise.resolve({}),
+  ]) {
+    const { state, ops } = placementOps(front);
+    assert.equal(await createPairingWindow(PAGE, ops), 1);
+    assert.deepEqual(state.creates, [UNPLACED]);
+  }
+});
+
+test('a refused positioned window is asked for once more with no position', async () => {
+  const { state, ops } = placementOps(() => Promise.resolve(FRONT), 1);
+  assert.equal(await createPairingWindow(PAGE, ops), 2);
+  assert.deepEqual(state.creates, [
+    { ...UNPLACED, left: 640, top: 330 },
+    UNPLACED,
+  ]);
+});
+
+test('a refused window with no position is not asked for again', async () => {
+  const { state, ops } = placementOps(() => Promise.resolve({}), 1);
+  await assert.rejects(createPairingWindow(PAGE, ops), /Invalid value/);
+  assert.deepEqual(state.creates, [UNPLACED]);
+  // Both refused: the second refusal is the caller's.
+  const twice = placementOps(() => Promise.resolve(FRONT), 2);
+  await assert.rejects(createPairingWindow(PAGE, twice.ops), /Invalid value/);
+  assert.equal(twice.state.creates.length, 2);
 });

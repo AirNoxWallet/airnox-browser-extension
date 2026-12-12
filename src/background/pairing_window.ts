@@ -137,10 +137,11 @@ export class PairingWindow {
   }
 }
 
-// A browser window's bounds as windows.getLastFocused gives them. Any of them
-// may be missing: a browser need not know where its window is (Firefox under
-// some window managers).
+// A browser window as windows.getLastFocused gives it: its type, and its
+// bounds. Any bound may be missing: a browser need not know where its window
+// is (Firefox under some window managers).
 export interface WindowBounds {
+  type?: string;
   left?: number;
   top?: number;
   width?: number;
@@ -158,18 +159,21 @@ export interface PairingWindowCreateData {
 }
 
 // The window's start on one axis: centred over the span from `start` of
-// `length`, and never before that span's start, so a browser window smaller
-// than the pairing window gets it at its own left or top edge.
+// `length`, which is at least `size`.
 const centredStart = (start: number, length: number, size: number): number =>
-  start + Math.max(0, Math.floor((length - size) / 2));
+  start + Math.floor((length - size) / 2);
 
 // The pairing window, centred over the browser window `over` (the one the
-// person last had in front), whose page is `url`. With no bounds, or bounds
-// that are not whole numbers, a size above zero and a start at or past the
-// screen's origin, it carries no position and the browser places it as it
-// would any new window. A start before the origin (a browser window on a
-// screen left of or above the primary one) is left to the browser too: a
-// position the window manager may not honour is not worth a window off screen.
+// person last had in front), whose page is `url`. It then lies inside that
+// window, so it is on screen whenever that window is. With no bounds, or
+// bounds that are not whole numbers, it carries no position and the browser
+// places it as it would any new window; so it does over a window that is not
+// a normal browser window (a popup a page opened can be sized and moved by
+// that page, which would then choose where the pairing window lands), over a
+// window smaller than the pairing window on either axis, and at a start
+// before the screen's origin (a browser window on a screen left of or above
+// the primary one): a position the window manager may not honour is not
+// worth a window off screen.
 export const pairingWindowCreateData = (
   url: string,
   over: WindowBounds | undefined
@@ -178,14 +182,15 @@ export const pairingWindowCreateData = (
   if (over === undefined) {
     return data;
   }
-  const { left, top, width, height } = over;
+  const { type, left, top, width, height } = over;
   if (
+    (type !== undefined && type !== 'normal') ||
     !Number.isSafeInteger(left) ||
     !Number.isSafeInteger(top) ||
     !Number.isSafeInteger(width) ||
     !Number.isSafeInteger(height) ||
-    (width as number) <= 0 ||
-    (height as number) <= 0
+    (width as number) < data.width ||
+    (height as number) < data.height
   ) {
     return data;
   }
@@ -197,16 +202,37 @@ export const pairingWindowCreateData = (
   return { ...data, left: x, top: y };
 };
 
-// The create data for the pairing window, centred over the browser window
-// `lastFocused` names; when that read fails, the data with no position.
-export const pairingWindowCreateDataOver = async (
+// The filter the worker reads the browser window in front with: normal
+// browser windows only, never a popup a page opened.
+export interface NormalWindowsFilter {
+  windowTypes: 'normal'[];
+}
+
+export interface PairingWindowCreateOps<T> {
+  // windows.getLastFocused, given the filter.
+  lastFocused(filter: NormalWindowsFilter): Promise<WindowBounds>;
+  // windows.create.
+  create(data: PairingWindowCreateData): Promise<T>;
+}
+
+// Open the pairing page `url` in its window, centred over the normal browser
+// window in front. When that read fails, the window opens with no position;
+// and when the browser refuses a positioned window (Chromium refuses bounds
+// less than half on a screen), it is asked once more with no position, so a
+// position never costs the person the window.
+export const createPairingWindow = async <T>(
   url: string,
-  lastFocused: () => Promise<WindowBounds>
-): Promise<PairingWindowCreateData> =>
-  pairingWindowCreateData(
-    url,
-    await lastFocused().then(
-      (bounds) => bounds,
-      () => undefined
-    )
+  ops: PairingWindowCreateOps<T>
+): Promise<T> => {
+  const over = await ops.lastFocused({ windowTypes: ['normal'] }).then(
+    (bounds) => bounds,
+    () => undefined
   );
+  const data = pairingWindowCreateData(url, over);
+  if (data.left === undefined) {
+    return ops.create(data);
+  }
+  return ops
+    .create(data)
+    .catch(() => ops.create(pairingWindowCreateData(url, undefined)));
+};
