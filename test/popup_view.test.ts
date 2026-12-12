@@ -385,6 +385,70 @@ test('a sign request is the switch card: review and approve, the origin whole', 
   assert.equal(v.action, null);
 });
 
+test('an add-chain or a watch-asset is the switch card: review the request, the origin whole', () => {
+  for (const status of ['unlocked', 'locked', undefined] as const) {
+    const v = deriveStatusView(
+      {
+        connected: true,
+        status,
+        iid: 'x',
+        port: 8114,
+        notice: { kind: 'review', origin: LONG_ORIGIN },
+      },
+      true
+    );
+    assert.equal(v.state, 'notice');
+    assert.equal(v.card, true);
+    assert.equal(v.label, 'Switch to AirNox Wallet');
+    assert.equal(
+      v.sublabel,
+      `Review the request from ${LONG_ORIGIN} in AirNox Wallet.`
+    );
+    assert.equal(v.action, null);
+    assert.equal(v.portWarn, false);
+  }
+});
+
+test('the not-connected, could-not-confirm and not-paired cards win over a review notice too', () => {
+  const notice = { kind: 'review', origin: 'https://a.app' } as const;
+  const off = deriveStatusView({
+    connected: false,
+    iid: 'x',
+    port: null,
+    notice,
+  });
+  assert.equal(off.label, 'AirNox Wallet is not connected');
+  const failed = deriveStatusView({
+    connected: false,
+    iid: 'x',
+    port: null,
+    handshakeFailed: true,
+    notice,
+  });
+  assert.equal(failed.label, 'AirNox Wallet could not confirm this browser');
+  const unpaired = deriveStatusView({
+    connected: true,
+    status: 'unlocked',
+    iid: 'x',
+    port: 8114,
+    notPaired: true,
+    notice,
+  });
+  assert.equal(unpaired.label, 'This browser is not paired');
+  const lost = deriveStatusView(
+    {
+      connected: true,
+      status: 'unlocked',
+      iid: 'x',
+      port: 8114,
+      notPaired: true,
+      notice,
+    },
+    true
+  );
+  assert.equal(lost.label, 'AirNox Wallet does not recognise this browser');
+});
+
 test('the not-connected, could-not-confirm and not-paired cards win over a notice', () => {
   const notice = { kind: 'sign', origin: 'https://a.app' } as const;
   const off = deriveStatusView({

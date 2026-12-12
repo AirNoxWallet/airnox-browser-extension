@@ -11,7 +11,8 @@ import {
   WalletNoticeDeps,
   showWalletNotice,
 } from '../src/background/wallet_notice';
-import { WalletNotice } from '../src/protocol/bridge';
+import { walletRequestKind } from '../src/background/background_router';
+import { WalletNotice, WalletNoticeKind } from '../src/protocol/bridge';
 
 const A = 'https://a.app';
 const B = 'https://b.app';
@@ -154,7 +155,8 @@ test('an origin raises it at most once per 30 seconds; another origin is not hel
     await showWalletNotice(w.deps, A, FRONT_TAB, 'sign', pending().settled),
     true
   );
-  // A page signing in a loop: held back, and no probe for it either.
+  // A page signing in a loop: held back. Each request is probed before the
+  // origin's record is read, so the record is spent only on a popup that opens.
   for (let i = 0; i < 5; i++) {
     w.clock.t += 1_000;
     assert.equal(
@@ -162,7 +164,7 @@ test('an origin raises it at most once per 30 seconds; another origin is not hel
       false
     );
   }
-  assert.equal(w.pings.n, 1);
+  assert.equal(w.pings.n, 6);
   assert.equal(
     await showWalletNotice(w.deps, B, FRONT_TAB, 'connect', pending().settled),
     true
@@ -268,4 +270,217 @@ test('a newer request’s card is not taken off by an older one’s answer', asy
   older.answer();
   await tick();
   assert.deepEqual(w.card.notice, { kind: 'sign', origin: B });
+});
+
+// ── a chain switch, an add-chain and a watch-asset ─────────────────────────
+
+// The EVM requests that raise the popup besides a connect and a sign, with the
+// card each one gets: a switch asks for a wallet, the others for a review.
+const OTHER_ASKS: Array<[string, WalletNoticeKind]> = [
+  ['wallet_switchEthereumChain', 'connect'],
+  ['wallet_addEthereumChain', 'review'],
+  ['wallet_watchAsset', 'review'],
+];
+
+// The kind the router gives `method`; the test fails here when it has none.
+function kindOf(method: string): WalletNoticeKind {
+  const kind = walletRequestKind(method);
+  assert.notEqual(kind, undefined, `${method} has no kind`);
+  return kind as WalletNoticeKind;
+}
+
+test('a chain switch, an add-chain and a watch-asset from the active tab open the popup on their cards', async () => {
+  for (const [method, expected] of OTHER_ASKS) {
+    const w = world();
+    const req = pending();
+    const kind = kindOf(method);
+    assert.equal(kind, expected, method);
+    assert.equal(
+      await showWalletNotice(w.deps, A, FRONT_TAB, kind, req.settled),
+      true,
+      method
+    );
+    assert.deepEqual(w.opened, [WINDOW], method);
+    assert.deepEqual(w.card.notice, { kind: expected, origin: A }, method);
+    req.answer();
+    await tick();
+    assert.equal(w.card.notice, undefined, method);
+  }
+});
+
+test('a connected site’s chain switch, answered within the moment, opens nothing', async () => {
+  const w = world();
+  const req = pending();
+  req.answer();
+  assert.equal(
+    await showWalletNotice(
+      w.deps,
+      A,
+      FRONT_TAB,
+      kindOf('wallet_switchEthereumChain'),
+      req.settled
+    ),
+    false
+  );
+  assert.deepEqual(w.opened, []);
+  assert.equal(w.pings.n, 0);
+  assert.equal(w.card.notice, undefined);
+});
+
+test('a switch, an add-chain or a watch-asset from a background tab or another window opens nothing there', async () => {
+  const OTHER_TAB = 9;
+  const OTHER_WINDOW = 4;
+  for (const [method] of OTHER_ASKS) {
+    const w = world({
+      activeWindowOf: (tabId) =>
+        Promise.resolve(tabId === OTHER_TAB ? OTHER_WINDOW : undefined),
+    });
+    const kind = kindOf(method);
+    assert.equal(
+      await showWalletNotice(w.deps, A, BACK_TAB, kind, pending().settled),
+      false,
+      method
+    );
+    assert.equal(
+      await showWalletNotice(w.deps, A, FRONT_TAB, kind, pending().settled),
+      false,
+      method
+    );
+    assert.deepEqual(w.opened, [], method);
+    assert.equal(
+      await showWalletNotice(w.deps, A, OTHER_TAB, kind, pending().settled),
+      true,
+      method
+    );
+    assert.deepEqual(w.opened, [OTHER_WINDOW], method);
+  }
+});
+
+test('one origin’s 30 seconds hold across a connect, a switch, a sign and a review', async () => {
+  const w = world();
+  const methods = [
+    'eth_requestAccounts',
+    'wallet_switchEthereumChain',
+    'personal_sign',
+    'wallet_addEthereumChain',
+    'wallet_watchAsset',
+  ];
+  const opened: boolean[] = [];
+  for (const method of methods) {
+    w.clock.t += 1_000;
+    opened.push(
+      await showWalletNotice(
+        w.deps,
+        A,
+        FRONT_TAB,
+        kindOf(method),
+        pending().settled
+      )
+    );
+  }
+  assert.deepEqual(opened, [true, false, false, false, false]);
+  w.clock.t += WALLET_NOTICE_COOLDOWN_MS;
+  assert.equal(
+    await showWalletNotice(
+      w.deps,
+      A,
+      FRONT_TAB,
+      kindOf('wallet_watchAsset'),
+      pending().settled
+    ),
+    true
+  );
+  assert.deepEqual(w.card.notice, { kind: 'review', origin: A });
+});
+
+// ── the origin's record is spent only on a popup that opens ────────────────
+
+test('a desktop not ready, or a request answered while it is probed, spends none of the origin’s 30 seconds', async () => {
+  let ready = false;
+  const answeredInProbe = pending();
+  let answerInProbe = false;
+  const w = world({
+    ready: () => {
+      if (answerInProbe) {
+        answeredInProbe.answer();
+      }
+      return Promise.resolve(ready);
+    },
+  });
+  assert.equal(
+    await showWalletNotice(w.deps, A, FRONT_TAB, 'sign', pending().settled),
+    false
+  );
+  ready = true;
+  answerInProbe = true;
+  assert.equal(
+    await showWalletNotice(
+      w.deps,
+      A,
+      FRONT_TAB,
+      'review',
+      answeredInProbe.settled
+    ),
+    false
+  );
+  answerInProbe = false;
+  // Neither spent the record: the next request from the origin opens it.
+  assert.equal(
+    await showWalletNotice(w.deps, A, FRONT_TAB, 'connect', pending().settled),
+    true
+  );
+  assert.deepEqual(w.opened, [WINDOW]);
+});
+
+// ── a page that went away ───────────────────────────────────────────────────
+
+test('a request whose page went away opens nothing and spends nothing', async () => {
+  const w = world();
+  // Gone within the moment: not even a probe.
+  assert.equal(
+    await showWalletNotice(
+      w.deps,
+      A,
+      FRONT_TAB,
+      'review',
+      pending().settled,
+      () => false
+    ),
+    false
+  );
+  assert.equal(w.pings.n, 0);
+  // Gone while the desktop is probed.
+  let open = true;
+  const probing = world({
+    ready: () => {
+      open = false;
+      return Promise.resolve(true);
+    },
+  });
+  assert.equal(
+    await showWalletNotice(
+      probing.deps,
+      A,
+      FRONT_TAB,
+      'sign',
+      pending().settled,
+      () => open
+    ),
+    false
+  );
+  assert.deepEqual(probing.opened, []);
+  assert.equal(probing.card.notice, undefined);
+  // Neither used the origin's cooldown.
+  assert.equal(
+    await showWalletNotice(
+      w.deps,
+      A,
+      FRONT_TAB,
+      'connect',
+      pending().settled,
+      () => true
+    ),
+    true
+  );
+  assert.deepEqual(w.opened, [WINDOW]);
 });

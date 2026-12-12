@@ -41,23 +41,26 @@ export interface RouterDeps {
   // on and the tab the browser says that port is in (undefined: none named);
   // the worker decides whether to show the toolbar popup.
   desktopUnreachable?(origin: string, tabId: number | undefined): void;
-  // A connect or a sign request is going to the desktop, which asks the person
-  // about it in its own window. Called once per such request, just before it
-  // is sent, with the origin of its port, the tab its sender is in (undefined:
-  // none named), its kind, and `settled`, which resolves once the request has
-  // its answer, whatever it is; the worker decides whether to show the toolbar
-  // popup.
+  // A request the desktop may ask the person about in its own window (a
+  // connect, a chain switch, a sign, an add-chain or a watch-asset) is going to
+  // it. Called once per such request, just before it is sent, with the origin
+  // of its port, the tab its sender is in (undefined: none named), its kind,
+  // `settled`, which resolves once the request has its answer, whatever it is,
+  // and `portOpen`, false once the page that sent it went away; the worker
+  // decides whether to show the toolbar popup.
   walletRequest?(
     origin: string,
     tabId: number | undefined,
     kind: WalletNoticeKind,
-    settled: Promise<void>
+    settled: Promise<void>,
+    portOpen: () => boolean
   ): void;
 }
 
 // The requests a dApp sends to connect, one per provider. Only these may raise
-// the toolbar popup: a passive read (eth_accounts, eth_chainId) or a chain
-// switch never does, so a page polling on a timer raises nothing.
+// the not-connected popup when the desktop cannot be reached: a passive read
+// (eth_accounts, eth_chainId) or a chain switch never does, so a page polling
+// on a timer raises nothing.
 const CONNECT_METHODS: ReadonlySet<string> = new Set([
   'eth_requestAccounts',
   'wallet_requestPermissions',
@@ -67,9 +70,10 @@ const CONNECT_METHODS: ReadonlySet<string> = new Set([
 ]);
 
 // The requests the desktop asks the person to sign or send, one or more per
-// provider. With the connects above they may raise the switch-to-the-wallet
-// popup; a broadcast of a transaction the page already signed
-// (tron_sendRawTransaction) asks the person nothing, so it raises nothing.
+// provider. With the connects above, a chain switch and the reviews below they
+// may raise the switch-to-the-wallet popup; a broadcast of a transaction the
+// page already signed (tron_sendRawTransaction) asks the person nothing, so it
+// raises nothing.
 const SIGN_METHODS: ReadonlySet<string> = new Set([
   'personal_sign',
   'eth_signTypedData_v4',
@@ -86,15 +90,31 @@ const SIGN_METHODS: ReadonlySet<string> = new Set([
   'tron_signTransaction',
 ]);
 
-// What the desktop asks the person about a request: to pick a wallet, to sign,
-// or nothing (undefined).
+// The requests the desktop asks the person to review and accept: a chain to
+// add (EIP-3085) and a token to watch (EIP-747).
+const REVIEW_METHODS: ReadonlySet<string> = new Set([
+  'wallet_addEthereumChain',
+  'wallet_watchAsset',
+]);
+
+// An EVM chain switch. The desktop answers one at once when the site is
+// already connected on the chain it switches to, and otherwise asks the person
+// to pick a wallet (a site connected on another chain is asked too), so the
+// popup's grace keeps it closed only when nothing is asked.
+const CHAIN_SWITCH_METHOD = 'wallet_switchEthereumChain';
+
+// What the desktop may ask the person about a request: to pick a wallet, to
+// sign, to review it, or nothing (undefined).
 export function walletRequestKind(
   method: string
 ): WalletNoticeKind | undefined {
-  if (CONNECT_METHODS.has(method)) {
+  if (CONNECT_METHODS.has(method) || method === CHAIN_SWITCH_METHOD) {
     return 'connect';
   }
-  return SIGN_METHODS.has(method) ? 'sign' : undefined;
+  if (SIGN_METHODS.has(method)) {
+    return 'sign';
+  }
+  return REVIEW_METHODS.has(method) ? 'review' : undefined;
 }
 
 export class BackgroundRouter {
@@ -269,7 +289,9 @@ export class BackgroundRouter {
       settle = resolve;
     });
     try {
-      this.deps.walletRequest(origin, this.tabs.get(port), kind, settled);
+      this.deps.walletRequest(origin, this.tabs.get(port), kind, settled, () =>
+        this.attested.has(port)
+      );
     } catch {
       // The popup is a hint: the request goes out whatever happened to it.
     }

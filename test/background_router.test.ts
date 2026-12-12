@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import {
   BackgroundRouter,
   RouterDeps,
@@ -658,7 +660,19 @@ const CONNECTS: Array<[PortRequest['ns'], string]> = [
   ['tron', 'tron_requestAccounts'],
 ];
 
-test('every connect and every sign request tells the worker once, before it is sent, with its kind, origin and tab', async () => {
+// A chain switch asks the person to pick a wallet, as a connect does (the
+// desktop asks unless the site is already connected on that chain); an
+// add-chain and a watch-asset ask for a review.
+const SWITCHES: Array<[PortRequest['ns'], string]> = [
+  ['evm', 'wallet_switchEthereumChain'],
+];
+
+const REVIEWS: Array<[PortRequest['ns'], string]> = [
+  ['evm', 'wallet_addEthereumChain'],
+  ['evm', 'wallet_watchAsset'],
+];
+
+test('every connect, switch, sign and review request tells the worker once, before it is sent, with its kind, origin and tab', async () => {
   const told: Array<[string, number | undefined, string]> = [];
   let sentBeforeTold = 0;
   const { deps, sent } = makeDeps({
@@ -672,29 +686,36 @@ test('every connect and every sign request tells the worker once, before it is s
   for (const [ns, method] of CONNECTS) {
     await router.handleRpc(port, connectOf(ns, method));
   }
-  for (const [ns, method] of SIGNS) {
+  for (const [ns, method] of [...SWITCHES, ...SIGNS, ...REVIEWS]) {
     await router.handleRpc(port, connectOf(ns, method));
   }
   assert.equal(sentBeforeTold, 0);
-  assert.equal(sent.length, CONNECTS.length + SIGNS.length);
+  assert.equal(
+    sent.length,
+    CONNECTS.length + SWITCHES.length + SIGNS.length + REVIEWS.length
+  );
   assert.deepEqual(told, [
     ...CONNECTS.map(() => [RPC.origin, 7, 'connect']),
+    ...SWITCHES.map(() => [RPC.origin, 7, 'connect']),
     ...SIGNS.map(() => [RPC.origin, 7, 'sign']),
+    ...REVIEWS.map(() => [RPC.origin, 7, 'review']),
   ]);
 });
 
-test('walletRequestKind names the connects and the signs, and nothing else', () => {
-  for (const [, method] of CONNECTS) {
+test('walletRequestKind names the connects, the switch, the signs and the reviews, and nothing else', () => {
+  for (const [, method] of [...CONNECTS, ...SWITCHES]) {
     assert.equal(walletRequestKind(method), 'connect');
   }
   for (const [, method] of SIGNS) {
     assert.equal(walletRequestKind(method), 'sign');
   }
+  for (const [, method] of REVIEWS) {
+    assert.equal(walletRequestKind(method), 'review');
+  }
   for (const method of [
     'eth_accounts',
     'eth_chainId',
     'net_version',
-    'wallet_switchEthereumChain',
     'tonConnect_restoreConnection',
     'tonConnect_disconnect',
     'standard:disconnect',
@@ -704,7 +725,7 @@ test('walletRequestKind names the connects and the signs, and nothing else', () 
   }
 });
 
-test('a passive call or a chain switch tells the worker nothing', async () => {
+test('a passive call or a broadcast tells the worker nothing', async () => {
   let told = 0;
   const { deps } = makeDeps({
     walletRequest: () => {
@@ -716,12 +737,93 @@ test('a passive call or a chain switch tells the worker nothing', async () => {
   for (const method of [
     'eth_accounts',
     'eth_chainId',
-    'wallet_switchEthereumChain',
     'tron_sendRawTransaction',
   ]) {
     await router.handleRpc(port, connectOf('evm', method));
   }
   assert.equal(told, 0);
+});
+
+test('the worker hears whether the requesting page is still open', async () => {
+  let portOpen: (() => boolean) | undefined;
+  let answer: (r: Response) => void = () => undefined;
+  const { deps } = makeDeps({
+    send: () =>
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      }),
+    walletRequest: (_o, _t, _k, _s, open) => {
+      portOpen = open;
+    },
+  });
+  const router = new BackgroundRouter(deps);
+  const port = boundPort(router);
+  const call = router.handleRpc(port, connectOf('evm', 'wallet_watchAsset'));
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(portOpen?.(), true);
+  router.dropPort(port);
+  assert.equal(portOpen?.(), false);
+  answer(okResponse(true));
+  await call;
+});
+
+// Every method name the in-page providers send, read from their sources, so a
+// method added to a provider without a decision here fails this test: it
+// either asks the person (and has a kind) or is listed as asking nothing.
+const PROVIDER_SOURCES = [
+  'src/inpage/evm_provider.ts',
+  'src/protocol/evm_wire_params.ts',
+  'src/inpage/solana_wallet.ts',
+  'src/inpage/sui_wallet.ts',
+  'src/inpage/tron_provider.ts',
+  'src/inpage/tonconnect_bridge.ts',
+];
+
+const METHOD_LITERAL =
+  /'((?:eth|personal|wallet|net|tron|tonConnect)_[A-Za-z0-9_]+|(?:standard|solana|sui):[A-Za-z]+)'/g;
+
+// The names in those sources that ask the person nothing: passive reads,
+// a restore, a disconnect, a broadcast of a signed transaction, the
+// Wallet-Standard events feature, and chain identifiers.
+const ASKS_NOTHING: ReadonlySet<string> = new Set([
+  'eth_accounts',
+  'eth_chainId',
+  'eth_coinbase',
+  'net_version',
+  'standard:disconnect',
+  'standard:events',
+  'solana:mainnet',
+  'solana:devnet',
+  'sui:mainnet',
+  'tonConnect_restoreConnection',
+  'tonConnect_disconnect',
+  'tron_sendRawTransaction',
+]);
+
+test('every method an in-page provider sends either has a kind or asks the person nothing', () => {
+  const kinded = new Set<string>();
+  for (const file of PROVIDER_SOURCES) {
+    const src = readFileSync(path.join(__dirname, '..', file), 'utf8');
+    const names = [...src.matchAll(METHOD_LITERAL)].map((m) => m[1]);
+    assert.ok(names.length > 0, `${file} names no method`);
+    for (const name of names) {
+      const kind = walletRequestKind(name);
+      if (ASKS_NOTHING.has(name)) {
+        assert.equal(kind, undefined, `${file}: ${name} asks nothing`);
+      } else {
+        assert.notEqual(kind, undefined, `${file}: ${name} has no kind`);
+        kinded.add(name);
+      }
+    }
+  }
+  // The walk found every connect, switch and sign the lists above name, but
+  // for the ones the EVM provider forwards as the dApp names them
+  // (wallet_requestPermissions, an add-chain, a watch-asset).
+  for (const [, method] of [...CONNECTS, ...SWITCHES, ...SIGNS]) {
+    if (method !== 'wallet_requestPermissions') {
+      assert.ok(kinded.has(method), `no provider sends ${method}`);
+    }
+  }
 });
 
 test('the request settles once its answer is in, whether the desktop answered or failed', async () => {
