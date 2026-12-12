@@ -131,8 +131,8 @@ const router = new BackgroundRouter({
   newRid: uuidv4,
   desktopUnreachable: (origin, tabId) =>
     void showUnreachablePopup(unreachablePopup, origin, tabId),
-  walletRequest: (origin, tabId, kind, settled) =>
-    void showWalletNotice(walletNotice, origin, tabId, kind, settled),
+  walletRequest: (origin, tabId, kind, settled, portOpen) =>
+    void showWalletNotice(walletNotice, origin, tabId, kind, settled, portOpen),
 });
 
 function recordStatus(
@@ -580,11 +580,12 @@ const unreachablePopup: UnreachablePopupDeps = {
 };
 
 // ── the toolbar popup on a request the desktop asks the person about ────────
-// A dApp's connect or sign request went to the desktop, which asks the person
-// in its own window: the popup opens at the icon on its "Switch to AirNox
-// Wallet" card, when wallet_notice.ts admits it (the active tab of its window,
-// once per origin per 30 seconds, a request still unanswered after a moment,
-// a fresh ping that finds the desktop and its pairing). The card's notice is
+// A dApp's connect, chain switch, sign, add-chain or watch-asset request went
+// to the desktop, which asks the person in its own window: the popup opens at
+// the icon on its "Switch to AirNox Wallet" card, when wallet_notice.ts admits
+// it (the active tab of its window, a page still open, a request still
+// unanswered after a moment, a fresh ping that finds the desktop and its
+// pairing, once per origin per 30 seconds). The card's notice is
 // held here until the request has its answer, and the status reply carries
 // it; a worker evicted meanwhile has lost the request too.
 const WALLET_NOTICE_PROMPTS_KEY = 'airnox.walletNoticePrompts';

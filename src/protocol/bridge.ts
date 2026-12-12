@@ -223,10 +223,12 @@ export interface StatusReply {
   notice?: WalletNotice; // a site's request the desktop app is asking the person about now
 }
 
-// A site's connect or sign request that is waiting on the person in the
-// desktop app: the popup tells them to switch to it. `origin` is the origin the
-// browser attested for the requesting page.
-export type WalletNoticeKind = 'connect' | 'sign';
+// A site's request that is waiting on the person in the desktop app: the popup
+// tells them to switch to it. 'connect' is a connect or a chain switch (the
+// desktop asks which wallet to connect), 'sign' a request to sign or send, and
+// 'review' a request to add a chain or watch a token. `origin` is the origin
+// the browser attested for the requesting page.
+export type WalletNoticeKind = 'connect' | 'sign' | 'review';
 
 export interface WalletNotice {
   kind: WalletNoticeKind;

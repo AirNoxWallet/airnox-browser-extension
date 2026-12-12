@@ -7,7 +7,11 @@
 // desktop-only). It derives four states from the heartbeat's reply.
 
 import { WEB3_PROTOCOL_VERSION, formatVersion } from '../protocol/envelope';
-import { PageHoldersReply, StatusReply } from '../protocol/bridge';
+import {
+  PageHoldersReply,
+  StatusReply,
+  WalletNotice,
+} from '../protocol/bridge';
 
 // An update prompt shown when the extension and desktop are protocol-incompatible
 // by major version. `null` when compatible / unknown — nothing to show.
@@ -116,10 +120,24 @@ export interface StatusView {
   portWarn: boolean; // flag the port row (a wrong port is a common offline cause)
 }
 
+// What the switch card asks the person to do in the desktop app about a
+// site's request. The origin is whole, never elided: the card wraps it.
+function noticeBody(notice: WalletNotice): string {
+  switch (notice.kind) {
+    case 'connect':
+      return `Choose the wallet to connect to ${notice.origin} in AirNox Wallet.`;
+    case 'sign':
+      return `Review and approve the request from ${notice.origin} in AirNox Wallet.`;
+    case 'review':
+      return `Review the request from ${notice.origin} in AirNox Wallet.`;
+  }
+}
+
 // Map a heartbeat reply → the view. connected===false is offline regardless of
 // `status`; a desktop that holds no pairing for this browser is unpaired,
-// locked or not; a site's request the desktop is asking about comes next; a connected reply with no wallet_status is treated as locked
-// (conservative — never claim "ready to sign" without confirmation). `paired`
+// locked or not; a site's request the desktop is asking about comes next; a
+// connected reply with no wallet_status is treated as locked (conservative —
+// never claim "ready to sign" without confirmation). `paired`
 // is whether this browser holds a pairing key (undefined while unknown), so the
 // card never contradicts the Pairing row under it.
 export function deriveStatusView(
@@ -179,10 +197,7 @@ export function deriveStatusView(
     return {
       state: 'notice',
       label: 'Switch to AirNox Wallet',
-      sublabel:
-        reply.notice.kind === 'connect'
-          ? `Choose the wallet to connect to ${reply.notice.origin} in AirNox Wallet.`
-          : `Review and approve the request from ${reply.notice.origin} in AirNox Wallet.`,
+      sublabel: noticeBody(reply.notice),
       action: null,
       card: true,
       portWarn: false,
