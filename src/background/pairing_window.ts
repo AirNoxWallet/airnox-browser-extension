@@ -20,6 +20,8 @@
 // Pure: the worker passes the storage and the windows API in, so it is
 // unit-tested.
 
+import { PAIRING_WINDOW } from '../protocol/bridge';
+
 // The open pairing window: its browser window id, the dApp whose connect opened
 // it (none when the toolbar did), and whether a pairing completed in it.
 export interface PairingWindowRecord {
@@ -134,3 +136,106 @@ export class PairingWindow {
     return run;
   }
 }
+
+// A browser window as windows.getLastFocused gives it: its type, and its
+// bounds. Any bound may be missing: a browser need not know where its window
+// is (Firefox under some window managers).
+export interface WindowBounds {
+  type?: string;
+  left?: number;
+  top?: number;
+  width?: number;
+  height?: number;
+}
+
+// What the worker passes to windows.create for the pairing window.
+export interface PairingWindowCreateData {
+  url: string;
+  type: 'popup';
+  width: number;
+  height: number;
+  left?: number;
+  top?: number;
+}
+
+// The window's start on one axis: centred over the span from `start` of
+// `length`, which is at least `size`.
+const centredStart = (start: number, length: number, size: number): number =>
+  start + Math.floor((length - size) / 2);
+
+// The pairing window, centred over the browser window `over` (the one the
+// person last had in front), whose page is `url`. It then lies inside that
+// window, so it is on screen whenever that window is. With no bounds, or
+// bounds that are not whole numbers, it carries no position and the browser
+// places it as it would any new window; so it does over a window that is not
+// a normal browser window (a popup a page opened can be sized and moved by
+// that page, which would then choose where the pairing window lands), over a
+// window smaller than the pairing window on either axis, and at a start
+// before the screen's origin (a browser window on a screen left of or above
+// the primary one): a position the window manager may not honour is not
+// worth a window off screen.
+export const pairingWindowCreateData = (
+  url: string,
+  over: WindowBounds | undefined
+): PairingWindowCreateData => {
+  const data: PairingWindowCreateData = { url, ...PAIRING_WINDOW };
+  if (over === undefined) {
+    return data;
+  }
+  const { type, left, top, width, height } = over;
+  if (
+    (type !== undefined && type !== 'normal') ||
+    !Number.isSafeInteger(left) ||
+    !Number.isSafeInteger(top) ||
+    !Number.isSafeInteger(width) ||
+    !Number.isSafeInteger(height) ||
+    (width as number) < data.width ||
+    (height as number) < data.height
+  ) {
+    return data;
+  }
+  const x = centredStart(left as number, width as number, data.width);
+  const y = centredStart(top as number, height as number, data.height);
+  if (x < 0 || y < 0) {
+    return data;
+  }
+  return { ...data, left: x, top: y };
+};
+
+// The filter the worker reads the browser window in front with: normal
+// browser windows only, never a popup a page opened. Chrome applies it;
+// Firefox ignores it on getLastFocused (with a console warning), so the
+// type check in pairingWindowCreateData is what keeps a page's popup out
+// there: keep both.
+export interface NormalWindowsFilter {
+  windowTypes: 'normal'[];
+}
+
+export interface PairingWindowCreateOps<T> {
+  // windows.getLastFocused, given the filter.
+  lastFocused(filter: NormalWindowsFilter): Promise<WindowBounds>;
+  // windows.create.
+  create(data: PairingWindowCreateData): Promise<T>;
+}
+
+// Open the pairing page `url` in its window, centred over the normal browser
+// window in front. When that read fails, the window opens with no position;
+// and when the browser refuses a positioned window (Chromium refuses bounds
+// less than half on a screen), it is asked once more with no position, so a
+// position never costs the person the window.
+export const createPairingWindow = async <T>(
+  url: string,
+  ops: PairingWindowCreateOps<T>
+): Promise<T> => {
+  const over = await ops.lastFocused({ windowTypes: ['normal'] }).then(
+    (bounds) => bounds,
+    () => undefined
+  );
+  const data = pairingWindowCreateData(url, over);
+  if (data.left === undefined) {
+    return ops.create(data);
+  }
+  return ops
+    .create(data)
+    .catch(() => ops.create(pairingWindowCreateData(url, undefined)));
+};

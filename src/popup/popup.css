@@ -543,8 +543,34 @@ body {
 }
 
 /* ── pairing page (pairing.html) ────────────────────────────────────────── */
+/* Its own window, not the toolbar's popup: the page fills the window, and its
+ * type and controls are a step larger, through the tokens it scopes here. The
+ * toolbar popup keeps its own. */
+body.pairing-page {
+  width: auto;
+}
 .pairing {
+  --s-fs-caption: 13px;
+  --s-fs-body: 15px;
+  --s-fs-h3: 17px;
+  --s-pad-x: 16px;
+  --s-gap: 12px;
+  --s-pad-pop: 24px;
+  --s-ctl-h: 44px;
+  font-size: var(--s-fs-body);
   padding-bottom: var(--s-pad-pop);
+}
+.pairing .brand .mark {
+  width: 24px;
+  height: 24px;
+}
+.pairing .btn-save,
+.pairing .btn-retry,
+.pairing .mode-btn {
+  height: var(--s-ctl-h);
+  min-width: 112px;
+  padding: 0 24px;
+  font-size: var(--s-fs-body);
 }
 .status[data-state='error'] {
   background: var(--s-warning-tint);
@@ -568,6 +594,10 @@ body {
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+.pairing .code-input {
+  font-size: 18px;
+  padding: 0 12px;
 }
 .pair-actions {
   display: flex;
