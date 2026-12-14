@@ -74,7 +74,7 @@ test('every translation in _locales passes the rules and is in shipped form', ()
 
 test('a reviewed translation has its catalogue and its review record', () => {
   const record = read('docs/i18n_review.md');
-  const rows = [...record.matchAll(/^\| `([a-z]{2}(?:_[A-Z]{2})?)` \|/gm)].map(
+  const rows = [...record.matchAll(/^\| `([a-z]{2}(?:_[A-Z]{2})?)` +\|/gm)].map(
     (m) => m[1]
   );
   assert.deepEqual([...rows].sort(), [...REVIEWED].sort());

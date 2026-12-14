@@ -31,7 +31,19 @@ export const SOURCE_TAG = 'en-GB';
 // The translations reviewed for release (D4): only these, and English, go into
 // the store packages; a draft ships only in a --dev build. A locale joins this
 // list together with its row in docs/i18n_review.md.
-export const REVIEWED: readonly TranslationLocale[] = [];
+export const REVIEWED: readonly TranslationLocale[] = [
+  'ar',
+  'es',
+  'fr',
+  'hi',
+  'ko',
+  'pt_BR',
+  'pt_PT',
+  'ru',
+  'tr',
+  'uk',
+  'zh_CN',
+];
 
 export function isTranslationLocale(name: string): name is TranslationLocale {
   return Object.prototype.hasOwnProperty.call(TRANSLATIONS, name);
