@@ -411,7 +411,7 @@ body {
   font-size: var(--s-fs-caption);
 }
 .mode-btn {
-  margin-left: auto;
+  margin-inline-start: auto;
   border: 1px solid var(--s-border);
   background: var(--s-surface-alt);
   color: var(--s-text);

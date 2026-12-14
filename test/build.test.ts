@@ -11,11 +11,13 @@ import {
   rmSync,
   writeFileSync,
   existsSync,
+  readdirSync,
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Builder, treeDigest } from '../buildUtils';
 import { addReleaseFiles } from '../build';
+import { shipsInRelease } from '../src/i18n/locales';
 
 const root = path.resolve(__dirname, '..');
 
@@ -49,6 +51,7 @@ const PACKAGE_FILES = [
   'src/popup/pairing.js',
   'src/popup/pairing.html',
   'icons/icon-128.png',
+  '_locales/en/messages.json',
   'LICENSE',
   'THIRD_PARTY_NOTICES',
 ];
@@ -108,4 +111,80 @@ test('a tree digest follows every byte and every name', async (t) => {
   assert.notEqual(edited, first);
   renameSync(path.join(dir, 'two.js'), path.join(dir, 'three.js'));
   assert.notEqual(await treeDigest(dir), edited);
+});
+
+// The interface text: a release package carries English and the reviewed
+// translations, a --dev build every catalogue, and a directory that names no
+// interface language fails the build.
+function localesBuilder(distRoot: string, dev: boolean, root: string): Builder {
+  const builder = new Builder({
+    watchFlag: false,
+    devFlag: dev,
+    chromeFlag: true,
+    firefoxFlag: true,
+    distRoot,
+    logLevel: 'silent',
+  });
+  builder.addLocales(
+    root,
+    (locale) => locale === 'en' || locale === 'uk',
+    (locale) => ['en', 'ru', 'uk'].includes(locale)
+  );
+  return builder;
+}
+
+function localesTree(
+  t: { after: (fn: () => void) => void },
+  names: string[]
+): string {
+  const root = path.join(tempDir(t), '_locales');
+  for (const name of names) {
+    mkdirSync(path.join(root, name), { recursive: true });
+    writeFileSync(path.join(root, name, 'messages.json'), `{"n":"${name}"}`);
+  }
+  return root;
+}
+
+const builtLocales = (dist: string, target: string): string[] =>
+  readdirSync(path.join(dist, target, '_locales')).sort();
+
+test('a release carries English and the reviewed translations, not the drafts', async (t) => {
+  const root = localesTree(t, ['en', 'ru', 'uk']);
+  const dist = tempDir(t);
+  await localesBuilder(dist, false, root).build();
+  for (const target of ['dist-chrome', 'dist-firefox']) {
+    assert.deepEqual(builtLocales(dist, target), ['en', 'uk'], target);
+    assert.equal(
+      readFileSync(
+        path.join(dist, target, '_locales/uk/messages.json'),
+        'utf8'
+      ),
+      '{"n":"uk"}'
+    );
+  }
+});
+
+test('a --dev build carries the drafts too', async (t) => {
+  const root = localesTree(t, ['en', 'ru', 'uk']);
+  const dist = tempDir(t);
+  await localesBuilder(dist, true, root).build();
+  assert.deepEqual(builtLocales(dist, 'dist-chrome'), ['en', 'ru', 'uk']);
+});
+
+test('a catalogue that names no interface language fails the build', async (t) => {
+  const root = localesTree(t, ['en', 'pt']);
+  await assert.rejects(
+    localesBuilder(tempDir(t), true, root).build(),
+    /not an interface language: pt/
+  );
+});
+
+test('the release build ships no draft of this repository', async (t) => {
+  const dist = tempDir(t);
+  await releaseBuilder(dist).build();
+  for (const target of ['dist-chrome', 'dist-firefox']) {
+    for (const locale of builtLocales(dist, target)) {
+      assert.ok(shipsInRelease(locale), `${target}: ${locale}`);
+    }
+  }
 });

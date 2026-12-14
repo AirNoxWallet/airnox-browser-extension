@@ -7,6 +7,8 @@
 // data — that is desktop-only.
 
 import browser from 'webextension-polyfill';
+import { localizePage } from '../i18n/dom';
+import { t } from '../i18n/i18n';
 import { DEFAULT_WS_PORT } from '../protocol/envelope';
 import { loadAuthKey } from '../transport/auth_key_store';
 import {
@@ -83,8 +85,8 @@ async function render(reply: StatusReply): Promise<void> {
     retry.setAttribute(
       'aria-label',
       view.action.kind === 'pair'
-        ? 'Pair this extension with AirNox Wallet by a code'
-        : 'Retry connection to AirNox Wallet desktop'
+        ? t('action_pair_aria')
+        : t('action_retry_aria')
     );
   }
 
@@ -173,7 +175,7 @@ function openPairing(): void {
 
 function showChecking(): void {
   el('status').classList.add('checking');
-  el('statusLabel').textContent = 'Checking…';
+  el('statusLabel').textContent = t('status_checking');
   el<HTMLButtonElement>('retry').disabled = true;
 }
 
@@ -199,6 +201,7 @@ async function refresh(): Promise<void> {
 
 // ── boot ─────────────────────────────────────────────────────────────────────
 async function main(): Promise<void> {
+  localizePage(document);
   let choice = await loadThemeChoice();
   applyTheme(choice);
 
@@ -232,10 +235,10 @@ async function main(): Promise<void> {
       .then(() => {
         const btn = el('copyIid');
         btn.classList.add('copied');
-        btn.textContent = 'Copied';
+        btn.textContent = t('action_copied');
         window.setTimeout(() => {
           btn.classList.remove('copied');
-          btn.textContent = 'Copy';
+          btn.textContent = t('action_copy');
         }, 1200);
       })
       .catch(() => undefined);
@@ -252,8 +255,8 @@ async function main(): Promise<void> {
     applyTransportUi();
     setHint(
       settings.mode === 'manual'
-        ? 'Set the desktop’s manual port, then Save.'
-        : 'Auto: the extension finds the desktop on a preset loopback port.'
+        ? t('settings_hint_manual')
+        : t('settings_hint_auto')
     );
     void persistSettings();
   });
@@ -261,12 +264,12 @@ async function main(): Promise<void> {
   el('savePort').addEventListener('click', () => {
     const port = parseManualPort(el<HTMLInputElement>('manualPort').value);
     if (port === null) {
-      setHint('Enter an unprivileged port (1025–65535).');
+      setHint(t('settings_hint_bad_port'));
       return;
     }
     settings = { mode: 'manual', manualPort: port };
     applyTransportUi();
-    setHint(`Manual port set to ${port}.`);
+    setHint(t('settings_hint_port_set', String(port)));
     void persistSettings();
   });
 
@@ -281,12 +284,12 @@ let settings: TransportSettings = { mode: 'auto', manualPort: DEFAULT_WS_PORT };
 
 function applyTransportUi(): void {
   const modeBtn = el('modeBtn');
-  const label = settings.mode === 'manual' ? 'Manual' : 'Auto';
+  const label =
+    settings.mode === 'manual'
+      ? t('settings_mode_manual')
+      : t('settings_mode_auto');
   modeBtn.textContent = label;
-  modeBtn.setAttribute(
-    'aria-label',
-    `Transport mode: ${label}. Click to switch.`
-  );
+  modeBtn.setAttribute('aria-label', t('settings_mode_aria', label));
   el('manualPortRow').hidden = settings.mode !== 'manual';
   el<HTMLInputElement>('manualPort').value = String(settings.manualPort);
 }

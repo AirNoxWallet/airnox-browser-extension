@@ -6,6 +6,7 @@
 // reachable + unlocked, never any wallet/account/asset/price data (that is
 // desktop-only). It derives four states from the heartbeat's reply.
 
+import { formatList, t } from '../i18n/i18n';
 import { WEB3_PROTOCOL_VERSION, formatVersion } from '../protocol/envelope';
 import {
   PageHoldersReply,
@@ -25,14 +26,16 @@ export function deriveVersionBanner(reply: StatusReply): VersionBanner | null {
   if (!v || v.compatible) {
     return null;
   }
-  const detail = `Desktop speaks ${formatVersion(
-    v.desktop
-  )}; this extension speaks ${formatVersion(WEB3_PROTOCOL_VERSION)}.`;
+  const detail = t(
+    'version_detail',
+    formatVersion(v.desktop),
+    formatVersion(WEB3_PROTOCOL_VERSION)
+  );
   return {
     label:
       v.updateSide === 'extension'
-        ? 'Update the extension'
-        : 'Update the desktop app',
+        ? t('version_update_extension')
+        : t('version_update_desktop'),
     detail,
   };
 }
@@ -65,18 +68,13 @@ export function deriveHolderBanner(
   if (taken.length === 0) {
     return null;
   }
-  const names =
-    taken.length === 1
-      ? taken[0]
-      : `${taken.slice(0, -1).join(', ')} and ${taken[taken.length - 1]}`;
+  // The network names are never translated; the language joins them.
+  const names = formatList(taken);
   // EIP-6963 lets a dApp list every installed wallet, AirNox included, whoever
   // holds window.ethereum. TRON and TON have no such list that we serve.
-  const listHint = evm
-    ? ' A dApp that offers a list of wallets can still connect to AirNox.'
-    : '';
   return {
-    label: 'Another web3 wallet controls this page',
-    detail: `${names} dApps on this tab reach that wallet, not AirNox.${listHint}`,
+    label: t('holder_title'),
+    detail: evm ? t('holder_detail_listed', names) : t('holder_detail', names),
   };
 }
 
@@ -125,11 +123,11 @@ export interface StatusView {
 function noticeBody(notice: WalletNotice): string {
   switch (notice.kind) {
     case 'connect':
-      return `Choose the wallet to connect to ${notice.origin} in AirNox Wallet.`;
+      return t('notice_connect', notice.origin);
     case 'sign':
-      return `Review and approve the request from ${notice.origin} in AirNox Wallet.`;
+      return t('notice_sign', notice.origin);
     case 'review':
-      return `Review the request from ${notice.origin} in AirNox Wallet.`;
+      return t('notice_review', notice.origin);
   }
 }
 
@@ -151,19 +149,18 @@ export function deriveStatusView(
       // holds it).
       return {
         state: 'offline',
-        label: 'AirNox Wallet could not confirm this browser',
-        sublabel:
-          'Open the profile you paired this browser with, then try again, or pair again.',
-        action: { kind: 'retry', label: 'Try again' },
+        label: t('status_unconfirmed_title'),
+        sublabel: t('status_unconfirmed_detail'),
+        action: { kind: 'retry', label: t('action_try_again') },
         card: true,
         portWarn: false,
       };
     }
     return {
       state: 'offline',
-      label: 'AirNox Wallet is not connected',
-      sublabel: 'Start AirNox Wallet on this computer, then try again.',
-      action: { kind: 'retry', label: 'Try again' },
+      label: t('status_offline_title'),
+      sublabel: t('status_offline_detail'),
+      action: { kind: 'retry', label: t('action_try_again') },
       card: true,
       portWarn: true,
     };
@@ -173,20 +170,18 @@ export function deriveStatusView(
       // This browser keeps a pairing the open profile does not hold.
       return {
         state: 'unpaired',
-        label: 'AirNox Wallet does not recognise this browser',
-        sublabel:
-          'If another profile is open, open the one you paired this browser with; otherwise pair again.',
-        action: { kind: 'pair', label: 'Pair again' },
+        label: t('status_unrecognised_title'),
+        sublabel: t('status_unrecognised_detail'),
+        action: { kind: 'pair', label: t('action_pair_again') },
         card: true,
         portWarn: false,
       };
     }
     return {
       state: 'unpaired',
-      label: 'This browser is not paired',
-      sublabel:
-        'Pair it with AirNox Wallet to connect sites: type the code the desktop app shows.',
-      action: { kind: 'pair', label: 'Pair' },
+      label: t('status_unpaired_title'),
+      sublabel: t('status_unpaired_detail'),
+      action: { kind: 'pair', label: t('action_pair') },
       card: true,
       portWarn: false,
     };
@@ -196,7 +191,7 @@ export function deriveStatusView(
     // window. The origin is shown whole: it is what they check there.
     return {
       state: 'notice',
-      label: 'Switch to AirNox Wallet',
+      label: t('status_switch_title'),
       sublabel: noticeBody(reply.notice),
       action: null,
       card: true,
@@ -206,8 +201,8 @@ export function deriveStatusView(
   if (reply.status === 'unlocked') {
     return {
       state: 'unlocked',
-      label: 'Ready to sign',
-      sublabel: 'AirNox Wallet desktop is connected and unlocked.',
+      label: t('status_ready_title'),
+      sublabel: t('status_ready_detail'),
       action: null,
       card: false,
       portWarn: false,
@@ -215,9 +210,9 @@ export function deriveStatusView(
   }
   return {
     state: 'locked',
-    label: 'Wallet locked',
-    sublabel: 'Unlock AirNox Wallet on your desktop to approve requests.',
-    action: { kind: 'retry', label: 'Retry' },
+    label: t('status_locked_title'),
+    sublabel: t('status_locked_detail'),
+    action: { kind: 'retry', label: t('action_retry') },
     card: false,
     portWarn: false,
   };
@@ -273,11 +268,11 @@ export function themeToggleLabel(choice: ThemeChoice): {
 } {
   switch (choice) {
     case 'auto':
-      return { glyph: '◐', label: 'Theme: following system' };
+      return { glyph: '◐', label: t('theme_auto') };
     case 'light':
-      return { glyph: '☀', label: 'Theme: light' };
+      return { glyph: '☀', label: t('theme_light') };
     case 'dark':
-      return { glyph: '☾', label: 'Theme: dark' };
+      return { glyph: '☾', label: t('theme_dark') };
   }
 }
 
@@ -289,10 +284,18 @@ export function pairingRow(paired: boolean | undefined): {
   detail: string;
 } {
   if (paired === undefined) {
-    return { value: '—', action: 'Pair', detail: '' };
+    return { value: '—', action: t('action_pair'), detail: '' };
   }
   if (!paired) {
-    return { value: 'Not paired', action: 'Pair', detail: '' };
+    return {
+      value: t('pairing_state_unpaired'),
+      action: t('action_pair'),
+      detail: '',
+    };
   }
-  return { value: 'Paired', action: 'Pair again', detail: '' };
+  return {
+    value: t('pairing_state_paired'),
+    action: t('action_pair_again'),
+    detail: '',
+  };
 }

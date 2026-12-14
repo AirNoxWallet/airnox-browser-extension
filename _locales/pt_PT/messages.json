@@ -1,0 +1,502 @@
+{
+  "locale_tag": {
+    "message": "pt-PT",
+    "description": "Not a text: the BCP 47 tag of this translation (the page's lang, its direction and how lists are joined). Set by the tooling, never translated."
+  },
+  "ext_description": {
+    "message": "Liga sites web3 à aplicação para computador AirNox Wallet, que guarda as suas chaves e pede para aprovar cada pedido.",
+    "description": "The store summary and the description on the browser's extensions page. At most 132 characters (the Chrome Web Store refuses a longer one)."
+  },
+  "badge_offline": {
+    "message": "AirNox — a aplicação para computador não está em execução",
+    "description": "Tooltip of the toolbar icon on a site that uses web3, when the desktop app does not answer. Starts with the extension's name, AirNox."
+  },
+  "badge_update": {
+    "message": "AirNox — atualização necessária",
+    "description": "Toolbar tooltip when the extension and the desktop app speak incompatible protocol versions."
+  },
+  "badge_not_paired": {
+    "message": "AirNox — este navegador não está emparelhado",
+    "description": "Toolbar tooltip when the desktop app answers but holds no pairing for this browser."
+  },
+  "badge_ready": {
+    "message": "AirNox — pronto para assinar",
+    "description": "Toolbar tooltip when the desktop app is connected and unlocked."
+  },
+  "badge_locked": {
+    "message": "AirNox — a carteira está bloqueada",
+    "description": "Toolbar tooltip when the desktop app is connected but locked."
+  },
+  "status_checking": {
+    "message": "A verificar…",
+    "description": "Popup status title while the extension asks the desktop app for its state. Short."
+  },
+  "status_contacting": {
+    "message": "A contactar a aplicação para computador AirNox Wallet.",
+    "description": "Popup status line under 'Checking…' when the popup has just opened."
+  },
+  "status_unconfirmed_title": {
+    "message": "O AirNox Wallet não conseguiu confirmar este navegador",
+    "description": "Popup card title: a desktop app answered, but the proof of this browser's pairing failed (another profile is open, or it no longer holds the pairing)."
+  },
+  "status_unconfirmed_detail": {
+    "message": "Abra o perfil com o qual emparelhou este navegador e tente novamente, ou emparelhe de novo.",
+    "description": "Popup card text under 'AirNox Wallet could not confirm this browser'. 'Profile' is a profile of the desktop app."
+  },
+  "status_offline_title": {
+    "message": "O AirNox Wallet não está ligado",
+    "description": "Popup card title when no desktop app answers on this computer."
+  },
+  "status_offline_detail": {
+    "message": "Inicie o AirNox Wallet neste computador e tente novamente.",
+    "description": "Popup card text under 'AirNox Wallet is not connected'."
+  },
+  "status_unrecognised_title": {
+    "message": "O AirNox Wallet não reconhece este navegador",
+    "description": "Popup card title: this browser keeps a pairing, but the profile open in the desktop app does not hold it."
+  },
+  "status_unrecognised_detail": {
+    "message": "Se estiver aberto outro perfil, abra o perfil com o qual emparelhou este navegador; caso contrário, emparelhe de novo.",
+    "description": "Popup card text under 'AirNox Wallet does not recognise this browser'."
+  },
+  "status_unpaired_title": {
+    "message": "Este navegador não está emparelhado",
+    "description": "Popup card title when the desktop app holds no pairing for this browser."
+  },
+  "status_unpaired_detail": {
+    "message": "Emparelhe-o com o AirNox Wallet para ligar sites: introduza o código apresentado pela aplicação para computador.",
+    "description": "Popup card text under 'This browser is not paired'. 'The code' is the pairing code the desktop app shows and the person types in the pairing window."
+  },
+  "status_switch_title": {
+    "message": "Mude para o AirNox Wallet",
+    "description": "Popup card title when a site's request waits for the person in the desktop app's own window."
+  },
+  "notice_connect": {
+    "message": "Escolha no AirNox Wallet a carteira a ligar a $ORIGIN$.",
+    "description": "Popup card text under 'Switch to AirNox Wallet' for a site that asks to connect. The site's origin is shown whole.",
+    "placeholders": {
+      "origin": {
+        "content": "$1",
+        "example": "https://app.example"
+      }
+    }
+  },
+  "notice_sign": {
+    "message": "Reveja e aprove o pedido de $ORIGIN$ no AirNox Wallet.",
+    "description": "Popup card text under 'Switch to AirNox Wallet' for a site that asks to sign or send.",
+    "placeholders": {
+      "origin": {
+        "content": "$1",
+        "example": "https://app.example"
+      }
+    }
+  },
+  "notice_review": {
+    "message": "Reveja o pedido de $ORIGIN$ no AirNox Wallet.",
+    "description": "Popup card text under 'Switch to AirNox Wallet' for a site that asks to add a network or watch a token.",
+    "placeholders": {
+      "origin": {
+        "content": "$1",
+        "example": "https://app.example"
+      }
+    }
+  },
+  "status_ready_title": {
+    "message": "Pronto para assinar",
+    "description": "Popup status title when the desktop app is connected and unlocked. Short."
+  },
+  "status_ready_detail": {
+    "message": "A aplicação para computador AirNox Wallet está ligada e desbloqueada.",
+    "description": "Popup status line under 'Ready to sign'."
+  },
+  "status_locked_title": {
+    "message": "Carteira bloqueada",
+    "description": "Popup status title when the desktop app is connected but locked. Short."
+  },
+  "status_locked_detail": {
+    "message": "Desbloqueie o AirNox Wallet no computador para aprovar pedidos.",
+    "description": "Popup status line under 'Wallet locked'."
+  },
+  "action_try_again": {
+    "message": "Tentar novamente",
+    "description": "Button: ask the desktop app again (popup cards and the pairing window). Short."
+  },
+  "action_retry": {
+    "message": "Repetir",
+    "description": "Small button beside 'Wallet locked': check the desktop app again. Very short."
+  },
+  "action_retry_aria": {
+    "message": "Tentar novamente a ligação à aplicação para computador AirNox Wallet",
+    "description": "Screen-reader label of the Retry / Try again button."
+  },
+  "action_pair": {
+    "message": "Emparelhar",
+    "description": "Button: start pairing this browser with the desktop app by a code. Very short (it sits in a row of the popup)."
+  },
+  "action_pair_again": {
+    "message": "Emparelhar novamente",
+    "description": "Button: pair this browser again, replacing its pairing. Short."
+  },
+  "action_pair_aria": {
+    "message": "Emparelhar esta extensão com o AirNox Wallet através de um código",
+    "description": "Screen-reader label of the Pair buttons in the popup."
+  },
+  "action_close": {
+    "message": "Fechar",
+    "description": "Button that closes the pairing window."
+  },
+  "action_save": {
+    "message": "Guardar",
+    "description": "Button that saves the manual port. 'settings_hint_manual' names it: keep the two the same word."
+  },
+  "action_copy": {
+    "message": "Copiar",
+    "description": "Small button that copies the instance id. Very short."
+  },
+  "action_copied": {
+    "message": "Copiado",
+    "description": "The Copy button's text for a moment after the copy. Very short."
+  },
+  "version_update_extension": {
+    "message": "Atualize a extensão",
+    "description": "Popup banner title when this extension is older than the desktop app's protocol."
+  },
+  "version_update_desktop": {
+    "message": "Atualize a aplicação para computador",
+    "description": "Popup banner title when the desktop app is older than this extension's protocol."
+  },
+  "version_detail": {
+    "message": "O computador usa $DESKTOP$; esta extensão usa $EXTENSION$.",
+    "description": "Popup banner text under an update title: the two protocol versions.",
+    "placeholders": {
+      "desktop": {
+        "content": "$1",
+        "example": "2.2.1"
+      },
+      "extension": {
+        "content": "$2",
+        "example": "2.3.1"
+      }
+    }
+  },
+  "holder_title": {
+    "message": "Outra carteira web3 controla esta página",
+    "description": "Popup banner title when another wallet extension holds the page's provider objects."
+  },
+  "holder_detail": {
+    "message": "As dApps de $NETWORKS$ neste separador ligam-se a essa carteira, não ao AirNox.",
+    "description": "Popup banner text under 'Another web3 wallet controls this page'. The networks are joined by the browser's list rules, e.g. 'TRON and TON'.",
+    "placeholders": {
+      "networks": {
+        "content": "$1",
+        "example": "TRON and TON"
+      }
+    }
+  },
+  "holder_detail_listed": {
+    "message": "As dApps de $NETWORKS$ neste separador ligam-se a essa carteira, não ao AirNox. Uma dApp que apresente uma lista de carteiras ainda pode ligar-se ao AirNox.",
+    "description": "The same banner text when Ethereum is among the networks: an Ethereum dApp that lists every wallet (EIP-6963) still offers AirNox.",
+    "placeholders": {
+      "networks": {
+        "content": "$1",
+        "example": "Ethereum and TRON"
+      }
+    }
+  },
+  "theme_auto": {
+    "message": "Tema: seguir o sistema",
+    "description": "Tooltip and screen-reader label of the theme button when the popup follows the system's light or dark mode."
+  },
+  "theme_light": {
+    "message": "Tema: claro",
+    "description": "Tooltip of the theme button when the light theme is chosen."
+  },
+  "theme_dark": {
+    "message": "Tema: escuro",
+    "description": "Tooltip of the theme button when the dark theme is chosen."
+  },
+  "row_instance": {
+    "message": "Instância",
+    "description": "Popup row label: this extension's instance id (the handle the desktop app pairs with). One word if possible."
+  },
+  "row_instance_copy_aria": {
+    "message": "Copiar o identificador completo da instância",
+    "description": "Screen-reader label of the Copy button in the Instance row."
+  },
+  "row_port": {
+    "message": "Porta",
+    "description": "Popup row label: the loopback port the desktop app answered on. One word."
+  },
+  "row_port_warn": {
+    "message": "Uma porta errada é uma causa comum de falta de ligação",
+    "description": "Tooltip of the warning sign beside the port when the desktop app does not answer."
+  },
+  "row_pairing": {
+    "message": "Emparelhamento",
+    "description": "Popup row label: whether this browser is paired with the desktop app. One word if possible."
+  },
+  "pairing_state_unpaired": {
+    "message": "Não emparelhado",
+    "description": "Value in the Pairing row when this browser holds no pairing key. Short."
+  },
+  "pairing_state_paired": {
+    "message": "Emparelhado",
+    "description": "Value in the Pairing row when this browser holds a pairing key. Short."
+  },
+  "settings_aria": {
+    "message": "Definições de transporte",
+    "description": "Screen-reader label of the popup's connection settings section."
+  },
+  "settings_mode": {
+    "message": "Modo de transporte",
+    "description": "Popup setting label: how the extension finds the desktop app (Auto or Manual port)."
+  },
+  "settings_mode_auto": {
+    "message": "Auto",
+    "description": "Value of the transport mode button: the extension finds the desktop app on a preset port. Very short."
+  },
+  "settings_mode_manual": {
+    "message": "Manual",
+    "description": "Value of the transport mode button: the person sets the port. Very short."
+  },
+  "settings_mode_aria": {
+    "message": "Modo de transporte: $MODE$. Clique para alternar.",
+    "description": "Screen-reader label of the transport mode button.",
+    "placeholders": {
+      "mode": {
+        "content": "$1",
+        "example": "Auto"
+      }
+    }
+  },
+  "settings_manual_port": {
+    "message": "Porta manual",
+    "description": "Popup setting label of the manual port field."
+  },
+  "settings_manual_port_aria": {
+    "message": "Porta loopback manual",
+    "description": "Screen-reader label of the manual port field."
+  },
+  "settings_hint_manual": {
+    "message": "Defina a porta manual do computador e clique em Guardar.",
+    "description": "Hint after switching to Manual. 'Save' is the button's label (action_save): use the same word."
+  },
+  "settings_hint_auto": {
+    "message": "Auto: a extensão encontra o computador numa porta loopback predefinida.",
+    "description": "Hint after switching to Auto. 'Auto' is the mode button's label (settings_mode_auto)."
+  },
+  "settings_hint_bad_port": {
+    "message": "Introduza uma porta não privilegiada (1025–65535).",
+    "description": "Hint when the typed port is not a number from 1025 to 65535."
+  },
+  "settings_hint_port_set": {
+    "message": "Porta manual definida para $PORT$.",
+    "description": "Hint after a manual port is saved.",
+    "placeholders": {
+      "port": {
+        "content": "$1",
+        "example": "8114"
+      }
+    }
+  },
+  "pairing_window_title": {
+    "message": "Emparelhar o AirNox com o AirNox Wallet",
+    "description": "Title of the pairing window (its title bar). AirNox is this extension, AirNox Wallet the desktop app."
+  },
+  "pairing_ready_title": {
+    "message": "Emparelhe este navegador com o AirNox Wallet",
+    "description": "Pairing window title before the person presses Pair."
+  },
+  "pairing_ready_detail": {
+    "message": "Clique em Emparelhar e a aplicação para computador AirNox Wallet mostrará um código para introduzir aqui.",
+    "description": "Pairing window text before the person presses Pair. 'Pair' is the button's label (action_pair)."
+  },
+  "pairing_ready_detail_origin": {
+    "message": "$ORIGIN$ pediu ligação e este navegador não está emparelhado com o AirNox Wallet. Clique em Emparelhar e a aplicação para computador mostrará um código para introduzir aqui.",
+    "description": "The same text when a site's connect opened the pairing window. The site's origin is shown whole.",
+    "placeholders": {
+      "origin": {
+        "content": "$1",
+        "example": "https://app.example"
+      }
+    }
+  },
+  "pairing_starting_title": {
+    "message": "A pedir um código ao AirNox Wallet…",
+    "description": "Pairing window title while the desktop app is asked to show a pairing code."
+  },
+  "pairing_starting_detail": {
+    "message": "Se a carteira estiver bloqueada, desbloqueie-a primeiro: o código aparece assim que abrir.",
+    "description": "Pairing window text while waiting for the desktop app's code."
+  },
+  "pairing_enter_title": {
+    "message": "Introduza o código mostrado no AirNox Wallet",
+    "description": "Pairing window title while the code field is shown."
+  },
+  "pairing_enter_detail": {
+    "message": "A aplicação para computador mostra um código de 16 caracteres. Introduza-o apenas aqui, nesta janela do AirNox.",
+    "description": "Pairing window text under the code field's title. Security: the person must type the code only in this window, nowhere else."
+  },
+  "pairing_checking_title": {
+    "message": "A verificar o código…",
+    "description": "Pairing window title while the typed code is checked."
+  },
+  "pairing_paired_title": {
+    "message": "Emparelhado com o AirNox Wallet",
+    "description": "Pairing window title once pairing succeeded."
+  },
+  "pairing_paired_detail": {
+    "message": "Pode fechar esta janela.",
+    "description": "Pairing window text once pairing succeeded."
+  },
+  "pairing_code_aria": {
+    "message": "O código de emparelhamento mostrado no AirNox Wallet",
+    "description": "Screen-reader label of the code field."
+  },
+  "pairing_bad_code_character": {
+    "message": "O código contém apenas dígitos e letras. Verifique-o na aplicação para computador.",
+    "description": "Pairing window text when the typed code holds a character that is neither a digit nor a letter."
+  },
+  "pairing_bad_code_length": {
+    "message": "O código tem 16 caracteres. Verifique-o na aplicação para computador.",
+    "description": "Pairing window text when the typed code is not 16 characters long."
+  },
+  "pairing_bad_code_check": {
+    "message": "Este não é o código mostrado: há um caráter errado ou dois trocados. Verifique-o na aplicação para computador.",
+    "description": "Pairing window text when the typed code fails its check character (a typo)."
+  },
+  "pairing_failed_said": {
+    "message": "$SAID$ $DETAIL$",
+    "description": "How a failure's text joins what the desktop app said (in its own words, untranslated) with the extension's own advice. Keep both placeholders; change only the order or the separator your language needs.",
+    "placeholders": {
+      "said": {
+        "content": "$1",
+        "example": "The code did not match."
+      },
+      "detail": {
+        "content": "$2",
+        "example": "Try again for a new code."
+      }
+    }
+  },
+  "pairing_failed_unreachable_title": {
+    "message": "Não é possível contactar o AirNox Wallet",
+    "description": "Pairing failure title: no desktop app answered."
+  },
+  "pairing_failed_unreachable_detail": {
+    "message": "Inicie a aplicação para computador, verifique a porta na janela pop-up da extensão e tente novamente.",
+    "description": "Pairing failure text under 'Cannot reach AirNox Wallet'."
+  },
+  "pairing_failed_busy_title": {
+    "message": "O AirNox Wallet já está a mostrar uma caixa de diálogo",
+    "description": "Pairing failure title: the desktop app already shows a dialog (often this browser's first attempt)."
+  },
+  "pairing_failed_busy_detail": {
+    "message": "Pode estar atrás desta janela do navegador. Conclua-a ou cancele-a no AirNox Wallet e tente novamente.",
+    "description": "Pairing failure text under 'AirNox Wallet is already showing a prompt'."
+  },
+  "pairing_failed_cooldown_title": {
+    "message": "O AirNox Wallet acabou de recusar um emparelhamento",
+    "description": "Pairing failure title: the desktop app makes the next attempt wait after a refused one."
+  },
+  "pairing_failed_cooldown_detail": {
+    "message": "Aguarde alguns segundos e tente novamente.",
+    "description": "Pairing failure text under 'AirNox Wallet just refused a pairing'."
+  },
+  "pairing_failed_locked_title": {
+    "message": "O AirNox Wallet está bloqueado",
+    "description": "Pairing failure title: the desktop app is locked."
+  },
+  "pairing_failed_locked_detail": {
+    "message": "Desbloqueie a aplicação para computador e tente novamente. Nada foi emparelhado.",
+    "description": "Pairing failure text under 'AirNox Wallet is locked'."
+  },
+  "pairing_failed_unlock_skipped_title": {
+    "message": "O desbloqueio foi ignorado",
+    "description": "Pairing failure title: the person closed the desktop app's unlock dialog."
+  },
+  "pairing_failed_unlock_skipped_detail": {
+    "message": "O código aparece depois de desbloquear o AirNox Wallet. Tente novamente para o desbloquear.",
+    "description": "Pairing failure text under 'The unlock was skipped'."
+  },
+  "pairing_failed_unsupported_title": {
+    "message": "Este AirNox Wallet não suporta emparelhamento por código",
+    "description": "Pairing failure title: the desktop app is too old for pairing by code."
+  },
+  "pairing_failed_unsupported_detail": {
+    "message": "Atualize a aplicação para computador e tente novamente.",
+    "description": "Pairing failure text under 'This AirNox Wallet cannot pair by code'."
+  },
+  "pairing_failed_incompatible_title": {
+    "message": "O AirNox Wallet e a extensão não são compatíveis",
+    "description": "Pairing failure title: incompatible protocol versions."
+  },
+  "pairing_failed_incompatible_detail": {
+    "message": "Atualize o componente desatualizado e tente novamente.",
+    "description": "Pairing failure text under 'AirNox Wallet and the extension do not match'."
+  },
+  "pairing_failed_refused_title": {
+    "message": "O AirNox Wallet recusou o código",
+    "description": "Pairing failure title: the desktop app refused the typed code."
+  },
+  "pairing_failed_refused_detail": {
+    "message": "Tente novamente para obter um novo código.",
+    "description": "Pairing failure text under 'AirNox Wallet refused the code'."
+  },
+  "pairing_failed_malformed_title": {
+    "message": "O AirNox Wallet recusou o pedido",
+    "description": "Pairing failure title: the desktop app could not read the extension's request."
+  },
+  "pairing_failed_malformed_detail": {
+    "message": "Tente novamente. Se continuar a falhar, atualize a extensão.",
+    "description": "Pairing failure text under 'AirNox Wallet refused the request'."
+  },
+  "pairing_failed_desktop_error_title": {
+    "message": "O AirNox Wallet não conseguiu emparelhar",
+    "description": "Pairing failure title: an error inside the desktop app."
+  },
+  "pairing_failed_desktop_error_detail": {
+    "message": "Tente novamente.",
+    "description": "Pairing failure text under 'AirNox Wallet could not pair'."
+  },
+  "pairing_failed_bad_answer_title": {
+    "message": "A resposta não era do AirNox Wallet",
+    "description": "Pairing failure title: what answered on the port did not speak like the desktop app."
+  },
+  "pairing_failed_bad_answer_detail": {
+    "message": "Nada foi emparelhado. Se a aplicação para computador estiver em execução, outro programa pode estar a escutar na sua porta.",
+    "description": "Pairing failure text under 'The answer was not AirNox Wallet’s'."
+  },
+  "pairing_failed_interception_title": {
+    "message": "A resposta não comprovou o código",
+    "description": "Pairing failure title. Security: what answered did not know the code, so another program may be posing as the desktop app. Not a typo message."
+  },
+  "pairing_failed_interception_detail": {
+    "message": "Nada foi emparelhado. O que respondeu aceitou o código sem o conhecer: outro programa pode estar a tentar fazer-se passar pelo AirNox Wallet. Verifique a aplicação para computador e tente novamente.",
+    "description": "Pairing failure text under 'The answer did not prove the code'. Security warning: keep its strength; never soften it into a typo."
+  },
+  "pairing_failed_connection_changed_title": {
+    "message": "A ligação ao AirNox Wallet mudou",
+    "description": "Pairing failure title: the connection to the desktop app was replaced during pairing."
+  },
+  "pairing_failed_connection_changed_detail": {
+    "message": "Nada foi emparelhado. Tente novamente.",
+    "description": "Pairing failure text under 'The connection to AirNox Wallet changed'."
+  },
+  "pairing_failed_not_saved_title": {
+    "message": "Não foi possível guardar o emparelhamento",
+    "description": "Pairing failure title: the browser refused to store the pairing key."
+  },
+  "pairing_failed_not_saved_detail": {
+    "message": "O navegador recusou guardar a chave. Tente novamente para emparelhar com um novo código.",
+    "description": "Pairing failure text under 'The pairing could not be kept'."
+  },
+  "pairing_failed_no_attempt_title": {
+    "message": "Não há nenhum emparelhamento em curso",
+    "description": "Pairing failure title: a code was submitted with no attempt open."
+  },
+  "pairing_failed_no_attempt_detail": {
+    "message": "Tente novamente para pedir um código ao AirNox Wallet.",
+    "description": "Pairing failure text under 'No pairing is in progress'."
+  }
+}

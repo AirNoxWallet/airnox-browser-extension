@@ -6,6 +6,7 @@
 // page cannot make the desktop show a code. Every failure offers "Try again",
 // which starts a new attempt (and a new code on the desktop).
 
+import { MessageKey, t } from '../i18n/i18n';
 import { PairingFailure, PairingOutcome } from '../transport/pairing_flow';
 
 // Where the page stands: waiting for the person to press Pair (`origin`: the
@@ -41,7 +42,7 @@ const view = (
 });
 
 // The desktop's message as a sentence: its first letter raised, a full stop
-// added. Its words are shown as they are, never rewritten.
+// added. Its words are shown as they are, never rewritten nor translated.
 const sentence = (message: string | undefined): string => {
   const m = (message ?? '').trim();
   if (m === '') {
@@ -51,152 +52,142 @@ const sentence = (message: string | undefined): string => {
   return /[.!?]$/.test(s) ? s : `${s}.`;
 };
 
+// Each failure's title and advice, by message key; the texts are in the
+// catalogues (_locales).
 const FAILURES: Record<
   PairingFailure,
-  { title: string; detail: string; tone?: PairingView['tone'] }
+  { title: MessageKey; detail: MessageKey; tone?: PairingView['tone'] }
 > = {
   unreachable: {
-    title: 'Cannot reach AirNox Wallet',
-    detail:
-      'Start the desktop app and check the port in the extension’s popup, then try again.',
+    title: 'pairing_failed_unreachable_title',
+    detail: 'pairing_failed_unreachable_detail',
   },
   // RequestPending: the desktop already shows a prompt, most often this very
   // browser's first attempt, whose code dialog opened behind the browser.
   busy: {
-    title: 'AirNox Wallet is already showing a prompt',
-    detail:
-      'It may be behind this browser window. Finish or cancel it in AirNox Wallet, then try again.',
+    title: 'pairing_failed_busy_title',
+    detail: 'pairing_failed_busy_detail',
     tone: 'warn',
   },
   cooldown: {
-    title: 'AirNox Wallet just refused a pairing',
-    detail: 'Wait a few seconds, then try again.',
+    title: 'pairing_failed_cooldown_title',
+    detail: 'pairing_failed_cooldown_detail',
     tone: 'warn',
   },
   locked: {
-    title: 'AirNox Wallet is locked',
-    detail: 'Unlock the desktop app, then try again. Nothing was paired.',
+    title: 'pairing_failed_locked_title',
+    detail: 'pairing_failed_locked_detail',
     tone: 'warn',
   },
   'unlock-skipped': {
-    title: 'The unlock was skipped',
-    detail:
-      'The code shows once AirNox Wallet is unlocked. Try again to unlock it.',
+    title: 'pairing_failed_unlock_skipped_title',
+    detail: 'pairing_failed_unlock_skipped_detail',
     tone: 'warn',
   },
   unsupported: {
-    title: 'This AirNox Wallet cannot pair by code',
-    detail: 'Update the desktop app, then try again.',
+    title: 'pairing_failed_unsupported_title',
+    detail: 'pairing_failed_unsupported_detail',
   },
   incompatible: {
-    title: 'AirNox Wallet and the extension do not match',
-    detail: 'Update the side that is out of date, then try again.',
+    title: 'pairing_failed_incompatible_title',
+    detail: 'pairing_failed_incompatible_detail',
   },
   refused: {
-    title: 'AirNox Wallet refused the code',
-    detail: 'Try again for a new code.',
+    title: 'pairing_failed_refused_title',
+    detail: 'pairing_failed_refused_detail',
   },
   malformed: {
-    title: 'AirNox Wallet refused the request',
-    detail: 'Try again. If it keeps failing, update the extension.',
+    title: 'pairing_failed_malformed_title',
+    detail: 'pairing_failed_malformed_detail',
   },
   'desktop-error': {
-    title: 'AirNox Wallet could not pair',
-    detail: 'Try again.',
+    title: 'pairing_failed_desktop_error_title',
+    detail: 'pairing_failed_desktop_error_detail',
   },
   'bad-answer': {
-    title: 'The answer was not AirNox Wallet’s',
-    detail:
-      'Nothing was paired. If the desktop app is running, another program may be listening on its port.',
+    title: 'pairing_failed_bad_answer_title',
+    detail: 'pairing_failed_bad_answer_detail',
   },
   interception: {
-    title: 'The answer did not prove the code',
-    detail:
-      'Nothing was paired. Whatever answered took the code without knowing it: another program may be trying to pose as AirNox Wallet. Check the desktop app, then try again.',
+    title: 'pairing_failed_interception_title',
+    detail: 'pairing_failed_interception_detail',
   },
   'connection-changed': {
-    title: 'The connection to AirNox Wallet changed',
-    detail: 'Nothing was paired. Try again.',
+    title: 'pairing_failed_connection_changed_title',
+    detail: 'pairing_failed_connection_changed_detail',
   },
   'not-saved': {
-    title: 'The pairing could not be kept',
-    detail:
-      'The browser refused to store the key. Try again to pair with a new code.',
+    title: 'pairing_failed_not_saved_title',
+    detail: 'pairing_failed_not_saved_detail',
   },
   'no-attempt': {
-    title: 'No pairing is in progress',
-    detail: 'Try again to ask AirNox Wallet for a code.',
+    title: 'pairing_failed_no_attempt_title',
+    detail: 'pairing_failed_no_attempt_detail',
   },
 };
 
-const BAD_CODE: Record<'character' | 'length' | 'check', string> = {
-  character:
-    'The code has only digits and letters. Check it against the desktop app.',
-  length: 'The code has 16 characters. Check it against the desktop app.',
-  check:
-    'This is not the code shown: a character is wrong or two are swapped. Check it against the desktop app.',
+const BAD_CODE: Record<'character' | 'length' | 'check', MessageKey> = {
+  character: 'pairing_bad_code_character',
+  length: 'pairing_bad_code_length',
+  check: 'pairing_bad_code_check',
 };
-
-const ENTER_TITLE = 'Type the code shown in AirNox Wallet';
-const ENTER_DETAIL =
-  'The desktop app shows a 16-character code. Type it only here, in this AirNox window.';
 
 export function derivePairingView(step: PairingStep): PairingView {
   switch (step.kind) {
     case 'ready':
       return view({
         tone: 'info',
-        title: 'Pair this browser with AirNox Wallet',
+        title: t('pairing_ready_title'),
         detail:
           step.origin === undefined
-            ? 'Press Pair, and the AirNox Wallet desktop app shows a code to type here.'
-            : `${step.origin} asked to connect, and this browser is not paired with AirNox Wallet. Press Pair, and the desktop app shows a code to type here.`,
+            ? t('pairing_ready_detail')
+            : t('pairing_ready_detail_origin', step.origin),
         start: true,
       });
     case 'starting':
       return view({
         tone: 'info',
-        title: 'Asking AirNox Wallet for a code…',
-        detail:
-          'If the wallet is locked, unlock it first: the code shows once it is open.',
+        title: t('pairing_starting_title'),
+        detail: t('pairing_starting_detail'),
         busy: true,
       });
     case 'enter-code':
       return view({
         tone: 'info',
-        title: ENTER_TITLE,
-        detail: ENTER_DETAIL,
+        title: t('pairing_enter_title'),
+        detail: t('pairing_enter_detail'),
         codeEntry: true,
       });
     case 'checking':
       return view({
         tone: 'info',
-        title: 'Checking the code…',
-        detail: ENTER_DETAIL,
+        title: t('pairing_checking_title'),
+        detail: t('pairing_enter_detail'),
         codeEntry: true,
         busy: true,
       });
     case 'bad-code':
       return view({
         tone: 'warn',
-        title: ENTER_TITLE,
-        detail: BAD_CODE[step.reason],
+        title: t('pairing_enter_title'),
+        detail: t(BAD_CODE[step.reason]),
         codeEntry: true,
       });
     case 'paired':
       return view({
         tone: 'ok',
-        title: 'Paired with AirNox Wallet',
-        detail: 'You can close this window.',
+        title: t('pairing_paired_title'),
+        detail: t('pairing_paired_detail'),
         close: true,
       });
     case 'failed': {
       const f = FAILURES[step.failure];
       const said = sentence(step.message);
+      const advice = t(f.detail);
       return view({
         tone: f.tone ?? 'error',
-        title: f.title,
-        detail: said === '' ? f.detail : `${said} ${f.detail}`,
+        title: t(f.title),
+        detail: said === '' ? advice : t('pairing_failed_said', said, advice),
         tryAgain: true,
       });
     }

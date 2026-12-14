@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { BROWSER_TARGETS, manifestFor } from '../manifest_build';
 import { AIRNOX_NAME, AIRNOX_RDNS } from '../src/inpage/brand';
@@ -45,11 +45,29 @@ for (const target of BROWSER_TARGETS) {
 }
 
 test('the manifest description fits the store and names the desktop app', () => {
-  const d = base.description;
-  assert.equal(typeof d, 'string');
-  // The Chrome Web Store refuses a description longer than 132 characters.
-  assert.ok((d as string).length <= 132, `${(d as string).length} characters`);
-  assert.match(d as string, /AirNox Wallet desktop app/);
+  // The description is the catalogue's, in every language the browser picks.
+  assert.equal(base.description, '__MSG_ext_description__');
+  assert.equal(base.default_locale, 'en');
+  const locales = readdirSync(join(ROOT, '_locales'));
+  assert.ok(locales.includes('en'));
+  for (const locale of locales) {
+    const d = (
+      readJson(`_locales/${locale}/messages.json`) as {
+        ext_description: { message: string };
+      }
+    ).ext_description.message;
+    // The Chrome Web Store refuses a description longer than 132 characters.
+    assert.ok(d.length <= 132, `${locale}: ${d.length} characters`);
+    assert.match(d, /AirNox Wallet/, locale);
+  }
+  assert.match(
+    (
+      readJson('_locales/en/messages.json') as {
+        ext_description: { message: string };
+      }
+    ).ext_description.message,
+    /AirNox Wallet desktop app/
+  );
 });
 
 test('the idle toolbar tooltip is the manifest default_title', () => {

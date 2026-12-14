@@ -3,8 +3,9 @@
   "minimum_chrome_version": "133",
   "name": "AirNox",
   "short_name": "AirNox",
-  "version": "0.1.0",
-  "description": "Connects web3 sites to the AirNox Wallet desktop app, which keeps your keys and asks you to approve every request.",
+  "version": "0.2.1",
+  "description": "__MSG_ext_description__",
+  "default_locale": "en",
   "author": "AirNox",
   "homepage_url": "https://airnox.app",
   "icons": {

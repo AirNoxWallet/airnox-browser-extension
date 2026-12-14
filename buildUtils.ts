@@ -7,6 +7,12 @@ import { manifestFor } from './manifest_build';
 
 export type Browser = 'firefox' | 'chrome';
 
+export interface LocaleRoot {
+  dir: string;
+  ships: (locale: string) => boolean;
+  known: (locale: string) => boolean;
+}
+
 export interface BuilderOptions {
   watchFlag: boolean;
   devFlag: boolean;
@@ -56,6 +62,7 @@ export class Builder {
   buildFiles: string[];
   staticFiles: string[];
   staticDirs: string[];
+  localeRoots: LocaleRoot[];
 
   constructor(option: BuilderOptions) {
     this.watchFlag = option.watchFlag;
@@ -67,6 +74,7 @@ export class Builder {
     this.buildFiles = [];
     this.staticFiles = [];
     this.staticDirs = [];
+    this.localeRoots = [];
   }
 
   addBuildFile(file: string) {
@@ -79,6 +87,31 @@ export class Builder {
 
   addStaticDir(dir: string) {
     this.staticDirs.push(dir);
+  }
+
+  // A _locales tree: each catalogue under it is copied when `ships` says it
+  // goes into a release package, and every one goes into a --dev build (the
+  // drafts are tried there). A directory `known` does not name fails the
+  // build, so a misnamed catalogue never ships by accident nor goes missing.
+  addLocales(
+    dir: string,
+    ships: (locale: string) => boolean,
+    known: (locale: string) => boolean
+  ) {
+    this.localeRoots.push({ dir, ships, known });
+  }
+
+  // The catalogues a build of this kind carries, by directory name.
+  async localesToCopy(root: LocaleRoot): Promise<string[]> {
+    const entries = await fs.readdir(root.dir, { withFileTypes: true });
+    const names = entries.filter((e) => e.isDirectory()).map((e) => e.name);
+    const unknown = names.filter((n) => !root.known(n));
+    if (unknown.length > 0) {
+      throw new Error(
+        `${root.dir}: not an interface language: ${unknown.join(', ')}`
+      );
+    }
+    return names.filter((n) => this.devFlag || root.ships(n)).sort();
   }
 
   distDir(targetBrowser: Browser): string {
@@ -158,6 +191,21 @@ export class Builder {
     }
   }
 
+  // Each catalogue goes to _locales/<locale> at the package root, where the
+  // browsers look for it, wherever the tree it comes from lives.
+  async copyLocales(root: LocaleRoot, targetBrowser: Browser): Promise<void> {
+    for (const locale of await this.localesToCopy(root)) {
+      const from = path.join(root.dir, locale);
+      const to = this.distPath(path.join('_locales', locale), targetBrowser);
+      await fs.cp(from, to, { recursive: true });
+      if (this.watchFlag) {
+        this.watch([from], (changed) =>
+          fs.copyFile(changed, path.join(to, path.relative(from, changed)))
+        );
+      }
+    }
+  }
+
   async writeManifest(targetBrowser: Browser): Promise<void> {
     const baseManifestJson = JSON.parse(
       await fs.readFile('manifest.json', 'utf8')
@@ -189,6 +237,7 @@ export class Builder {
         this.copyStaticFile(file, targetBrowser)
       ),
       ...this.staticDirs.map((d) => this.copyStaticDir(d, targetBrowser)),
+      ...this.localeRoots.map((root) => this.copyLocales(root, targetBrowser)),
       this.writeManifest(targetBrowser),
     ]);
     if (this.watchFlag) {
