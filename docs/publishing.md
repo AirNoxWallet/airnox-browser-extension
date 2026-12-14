@@ -110,6 +110,13 @@ all cut from the brand's media kit.
   `storage.session` (115). An older Firefox refuses the install.
 - `data_collection_permissions`: `{ "required": ["none"] }`.
 
+and under `browser_specific_settings.gecko_android`:
+
+- `strict_min_version`: `142.0`. Firefox for Android reads
+  `data_collection_permissions` only from 142, so AMO's linter warns on a
+  floor of 140 there (`KEY_FIREFOX_ANDROID_UNSUPPORTED_BY_MIN_VERSION`). The
+  desktop floor stays at 140, the ESR.
+
 `firefox_updates.json` is the shape of the update manifest served at that URL:
 one entry per released version, with `{version}` and `{sha256}` to be filled by
 the packaging step from the signed XPI, which is served next to it as
