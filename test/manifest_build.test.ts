@@ -189,6 +189,18 @@ test('the Firefox manifest sets its floor, data collection and update URL', () =
   );
 });
 
+test('the Firefox manifest floors Android at 142, which reads data_collection_permissions', () => {
+  // Firefox for Android learned data_collection_permissions in 142, two
+  // releases after desktop; AMO's linter warns on a floor below it. The
+  // desktop floor stays at 140, the ESR.
+  const bss = built('firefox').browser_specific_settings as Record<
+    string,
+    Record<string, unknown>
+  >;
+  assert.deepEqual(bss.gecko_android, { strict_min_version: '142.0' });
+  assert.equal(bss.gecko.strict_min_version, '140.0');
+});
+
 test('the Firefox update manifest template names this add-on and its floor', () => {
   const g = gecko(built('firefox'));
   const doc = readJson('firefox_updates.json') as {
