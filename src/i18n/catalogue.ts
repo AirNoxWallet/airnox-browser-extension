@@ -1,7 +1,9 @@
 // A messages.json catalogue read the way the browsers' i18n.getMessage reads
-// it, for the places with no browser: the unit tests, which render the views
-// in English (and in any other catalogue), and the checks that hold every
-// translation to the English source. Not bundled into the extension.
+// it, for the places getMessage does not serve: a language chosen in the
+// popup's settings (language.ts; getMessage only ever reads the browser's),
+// the unit tests, which render the views in English (and in any other
+// catalogue), and the checks that hold every translation to the English
+// source. The extension bundles only the reading, not the checks.
 
 export interface CatalogueEntry {
   message: string;

@@ -105,6 +105,12 @@ export interface StatusAction {
   label: string;
 }
 
+// How the not-connected card offers the desktop app: a button under its action
+// for a person who never paired this browser (they may not have the app yet),
+// a small link above it for one who has. null on every other card: there the
+// desktop app answered, so it is installed.
+export type DownloadOffer = 'button' | 'link' | null;
+
 // The rendered view model for a state — what the status bar + rows show.
 export interface StatusView {
   state: ConnState;
@@ -116,6 +122,7 @@ export interface StatusView {
   // and for a site's request the desktop app is asking the person about.
   card: boolean;
   portWarn: boolean; // flag the port row (a wrong port is a common offline cause)
+  download: DownloadOffer;
 }
 
 // What the switch card asks the person to do in the desktop app about a
@@ -137,10 +144,12 @@ function noticeBody(notice: WalletNotice): string {
 // connected reply with no wallet_status is treated as locked (conservative —
 // never claim "ready to sign" without confirmation). `paired`
 // is whether this browser holds a pairing key (undefined while unknown), so the
-// card never contradicts the Pairing row under it.
+// card never contradicts the Pairing row under it. `pairedOnce` is whether it
+// ever completed a pairing, the key since lost or not (paired_once.ts).
 export function deriveStatusView(
   reply: StatusReply,
-  paired?: boolean
+  paired?: boolean,
+  pairedOnce = false
 ): StatusView {
   if (!reply.connected) {
     if (reply.handshakeFailed === true) {
@@ -154,6 +163,7 @@ export function deriveStatusView(
         action: { kind: 'retry', label: t('action_try_again') },
         card: true,
         portWarn: false,
+        download: null,
       };
     }
     return {
@@ -163,6 +173,7 @@ export function deriveStatusView(
       action: { kind: 'retry', label: t('action_try_again') },
       card: true,
       portWarn: true,
+      download: pairedOnce || paired === true ? 'link' : 'button',
     };
   }
   if (reply.notPaired === true) {
@@ -175,6 +186,7 @@ export function deriveStatusView(
         action: { kind: 'pair', label: t('action_pair_again') },
         card: true,
         portWarn: false,
+        download: null,
       };
     }
     return {
@@ -184,6 +196,7 @@ export function deriveStatusView(
       action: { kind: 'pair', label: t('action_pair') },
       card: true,
       portWarn: false,
+      download: null,
     };
   }
   if (reply.notice) {
@@ -196,6 +209,7 @@ export function deriveStatusView(
       action: null,
       card: true,
       portWarn: false,
+      download: null,
     };
   }
   if (reply.status === 'unlocked') {
@@ -206,6 +220,7 @@ export function deriveStatusView(
       action: null,
       card: false,
       portWarn: false,
+      download: null,
     };
   }
   return {
@@ -215,6 +230,7 @@ export function deriveStatusView(
     action: { kind: 'retry', label: t('action_retry') },
     card: false,
     portWarn: false,
+    download: null,
   };
 }
 

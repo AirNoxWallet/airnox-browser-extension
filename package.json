@@ -1,6 +1,6 @@
 {
   "name": "airnox-browser-extension",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "license": "Apache-2.0",
   "scripts": {
@@ -17,7 +17,7 @@
     "lint:fix": "eslint --fix . && prettier --write .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
-    "test": "node --require ts-node/register --require ./test/i18n_setup.ts --test test/*.test.ts",
+    "test": "node --require ./test/ts_node_setup.cjs --require ts-node/register --require ./test/i18n_setup.ts --test test/*.test.ts",
     "e2e": "npm run build:chrome && node e2e/run_connect_e2e.mjs"
   },
   "engines": {

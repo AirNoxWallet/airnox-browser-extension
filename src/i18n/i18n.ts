@@ -1,7 +1,8 @@
 // Every text a person reads in the popup, the pairing window and the toolbar
 // tooltip comes from t(): looked up by key in the catalogue of the browser's
-// language, _locales/<locale>/messages.json, with English the fallback
-// (docs/plan_i18n.md). A text meant for a dApp's code (an error message) stays
+// language, _locales/<locale>/messages.json, with English the fallback, or in
+// the catalogue of the language chosen in the popup's settings (language.ts;
+// docs/plan_i18n.md). A text meant for a dApp's code (an error message) stays
 // English and does not come from here.
 //
 // No webextension-polyfill import: the views that call t() are unit-tested in
@@ -33,8 +34,8 @@ function extensionApi(): I18nApi | undefined {
 let installed: MessageSource | undefined;
 let tagCache: string | undefined;
 
-// Replace the extension's i18n API as the source of every text (a test's
-// catalogue); undefined puts the API back.
+// Replace the extension's i18n API as the source of every text (the chosen
+// language's catalogue, or a test's); undefined puts the API back.
 export function setMessageSource(source: MessageSource | undefined): void {
   installed = source;
   tagCache = undefined;

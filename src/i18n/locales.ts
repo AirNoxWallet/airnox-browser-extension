@@ -24,6 +24,25 @@ export const TRANSLATIONS = {
 
 export type TranslationLocale = keyof typeof TRANSLATIONS;
 
+export type InterfaceLocale = typeof SOURCE_LOCALE | TranslationLocale;
+
+// Each language by its own name, as the popup's language menu lists it: a
+// person finds theirs whatever language the popup is in. Never translated.
+export const LANGUAGE_NAMES: Readonly<Record<InterfaceLocale, string>> = {
+  en: 'English',
+  ar: 'العربية',
+  es: 'Español',
+  fr: 'Français',
+  hi: 'हिन्दी',
+  ko: '한국어',
+  pt_BR: 'Português (Brasil)',
+  pt_PT: 'Português (Portugal)',
+  ru: 'Русский',
+  tr: 'Türkçe',
+  uk: 'Українська',
+  zh_CN: '简体中文',
+};
+
 // The source catalogue's tag: its copy is British English ("recognise", a
 // list joined without a serial comma).
 export const SOURCE_TAG = 'en-GB';
@@ -44,6 +63,11 @@ export const REVIEWED: readonly TranslationLocale[] = [
   'uk',
   'zh_CN',
 ];
+
+// The BCP 47 tag of an interface language.
+export function tagOf(locale: InterfaceLocale): string {
+  return locale === SOURCE_LOCALE ? SOURCE_TAG : TRANSLATIONS[locale];
+}
 
 export function isTranslationLocale(name: string): name is TranslationLocale {
   return Object.prototype.hasOwnProperty.call(TRANSLATIONS, name);

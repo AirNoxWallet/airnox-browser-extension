@@ -169,6 +169,14 @@ body {
     background var(--s-dur) var(--s-ease);
 }
 
+.hdr-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  /* the glyphs, not their hit areas, line up with the cards' edge */
+  margin-inline-end: -6px;
+}
+
 .toggle:hover {
   color: var(--s-text);
   background: var(--s-surface-alt);
@@ -233,6 +241,51 @@ body {
 
 .status.card .btn-retry {
   flex: 1 0 100%;
+}
+
+/* The desktop app's download beside Try again. Either form keeps 16px between
+ * the two press areas, so a press meant for one does not land on the other: the
+ * card's row gap, and here what is left of it (the link's own 2px of padding
+ * hangs below its line). */
+.download-line {
+  flex: 1 0 100%;
+  /* under the card's text, past the dot and its gap */
+  padding-inline-start: calc(14px + var(--s-gap));
+  margin-bottom: 6px;
+}
+
+.download-line .row-link {
+  margin-inline-start: -4px;
+}
+
+.btn-download {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--s-ctl-h);
+  margin-top: 4px;
+  padding: 0 16px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius);
+  background: var(--s-surface);
+  color: var(--s-text);
+  font-size: var(--s-fs-body);
+  font-weight: var(--s-fw-medium);
+  text-align: center;
+  text-decoration: none;
+  transition: border-color var(--s-dur) var(--s-ease),
+    color var(--s-dur) var(--s-ease);
+}
+
+.btn-download:hover {
+  border-color: var(--s-accent);
+  color: var(--s-accent);
+}
+
+.download-line[hidden],
+.btn-download[hidden] {
+  display: none;
 }
 
 .dot {
@@ -318,7 +371,7 @@ body {
 .rows {
   list-style: none;
   margin: var(--s-gap) 0 0;
-  padding: var(--s-pad-y) var(--s-pad-pop) var(--s-pad-pop);
+  padding: var(--s-pad-y) var(--s-pad-pop);
 }
 
 .row {
@@ -398,7 +451,7 @@ body {
 /* ── transport settings (mode + manual port) ─────────────────────────────── */
 .settings {
   border-top: 1px solid var(--s-border);
-  padding: var(--s-pad-y) var(--s-pad-pop) var(--s-pad-pop);
+  padding: var(--s-pad-y) var(--s-pad-pop) var(--s-pad-x);
   display: flex;
   flex-direction: column;
   gap: var(--s-gap);
@@ -409,6 +462,10 @@ body {
   gap: var(--s-gap);
   min-height: 28px;
   font-size: var(--s-fs-caption);
+}
+/* a setting's label has its whole line, unlike the rows' narrow key column */
+.setting .row-key {
+  flex: 0 0 auto;
 }
 .mode-btn {
   margin-inline-start: auto;
@@ -464,10 +521,64 @@ body {
   margin: 0;
   color: var(--s-text-muted);
   font-size: var(--s-fs-caption);
-  min-height: 14px;
+}
+/* No hint yet: the line takes no room (its flex gap included). It stays in the
+ * page, a live region that is not there when its text arrives is not read. */
+.settings-hint:empty {
+  margin-top: calc(-1 * var(--s-gap));
 }
 .setting[hidden] {
   display: none;
+}
+
+/* ── the popup's two views: the connection state, and the settings page ──── */
+.view {
+  display: flex;
+  flex-direction: column;
+}
+.view[hidden] {
+  display: none;
+}
+.settings-view {
+  padding: 0 var(--s-pad-pop) var(--s-pad-pop);
+  gap: var(--s-gap);
+}
+.view-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  /* the arrow, not its hit area, lines up with the labels under it */
+  margin-inline-start: -8px;
+}
+.view-title {
+  margin: 0;
+  font-size: var(--s-fs-h3);
+  font-weight: var(--s-fw-medium);
+}
+/* takes the focus when the page opens, so a screen reader starts there; it is
+ * not a control, so it shows no ring */
+.view-title:focus {
+  outline: none;
+}
+[dir='rtl'] .back svg {
+  transform: scaleX(-1);
+}
+.select {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-inline-start: var(--s-gap);
+  height: var(--s-ctl-h);
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-radius);
+  background: var(--s-surface);
+  color: var(--s-text);
+  font-family: inherit;
+  font-size: var(--s-fs-body);
+  padding: 0 8px;
+  cursor: pointer;
+}
+.select:hover {
+  border-color: var(--s-accent);
 }
 
 /* ── version-incompatibility banner (update prompt) ──────────────────────── */

@@ -3,14 +3,23 @@
 // the service worker for the current connection state, renders the three-state
 // status bar + the instance/port rows, and wires Retry, the theme toggle, and the
 // iid copy. It also asks the active tab who holds the page's provider globals and
-// says so when another web3 wallet does. It shows NO wallet/account/asset/price
-// data — that is desktop-only.
+// says so when another web3 wallet does. The gear turns it to its settings page,
+// where the person picks the interface language. It shows NO
+// wallet/account/asset/price data — that is desktop-only.
 
 import browser from 'webextension-polyfill';
 import { localizePage } from '../i18n/dom';
 import { t } from '../i18n/i18n';
+import { OFFERED_LOCALES, readLanguageChoice } from '../i18n/language';
+import {
+  applyLanguage,
+  loadLanguageChoice,
+  saveLanguageChoice,
+} from '../i18n/language_store';
+import { LANGUAGE_NAMES, tagOf } from '../i18n/locales';
 import { DEFAULT_WS_PORT } from '../protocol/envelope';
 import { loadAuthKey } from '../transport/auth_key_store';
+import { markPairedOnce, wasPairedOnce } from '../transport/paired_once';
 import {
   getTransportSettings,
   setTransportSettings,
@@ -43,7 +52,10 @@ const el = <T extends HTMLElement>(id: string): T =>
   document.getElementById(id) as T;
 
 // ── theme ────────────────────────────────────────────────────────────────────
+let theme: ThemeChoice = 'auto';
+
 function applyTheme(choice: ThemeChoice): void {
+  theme = choice;
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.setAttribute(
     'data-theme',
@@ -65,10 +77,13 @@ async function loadThemeChoice(): Promise<ThemeChoice> {
 // ── render ───────────────────────────────────────────────────────────────────
 // What the status block's button does in the state last rendered.
 let statusAction: 'retry' | 'pair' | null = null;
+// The reply last rendered, for the same state in another language.
+let lastReply: StatusReply | undefined;
 
 async function render(reply: StatusReply): Promise<void> {
+  lastReply = reply;
   const paired = await readPaired(reply.iid);
-  const view = deriveStatusView(reply, paired);
+  const view = deriveStatusView(reply, paired, await readPairedOnce(paired));
   const status = el('status');
   status.classList.remove('checking');
   status.setAttribute('data-state', view.state);
@@ -89,6 +104,9 @@ async function render(reply: StatusReply): Promise<void> {
         : t('action_retry_aria')
     );
   }
+
+  el('downloadLine').hidden = view.download !== 'link';
+  el('downloadButton').hidden = view.download !== 'button';
 
   const iid = el('iid');
   iid.textContent = reply.iid ? truncateIid(reply.iid) : '—';
@@ -129,8 +147,10 @@ async function readPageHolders(): Promise<PageHoldersReply | undefined> {
   }
 }
 
-async function showPageHolders(): Promise<void> {
-  const banner = deriveHolderBanner(await readPageHolders());
+let pageHolders: PageHoldersReply | undefined;
+
+function renderPageHolders(): void {
+  const banner = deriveHolderBanner(pageHolders);
   el('holderBanner').hidden = banner === null;
   if (banner) {
     el('holderBannerLabel').textContent = banner.label;
@@ -147,6 +167,18 @@ async function readPaired(iid: string): Promise<boolean | undefined> {
   }
   const key = await loadAuthKey(iid).catch(() => null);
   return key === null ? undefined : key !== undefined;
+}
+
+// Whether this browser ever completed a pairing. A key with no mark beside it
+// is a pairing made before the mark existed (0.1.0): it is marked now, so it
+// still counts once the key is gone.
+async function readPairedOnce(paired: boolean | undefined): Promise<boolean> {
+  const marked = await wasPairedOnce().catch(() => false);
+  if (!marked && paired === true) {
+    void markPairedOnce().catch(() => undefined);
+    return true;
+  }
+  return marked;
 }
 
 function showPairing(paired: boolean | undefined): void {
@@ -199,17 +231,78 @@ async function refresh(): Promise<void> {
   }
 }
 
+// ── settings page ────────────────────────────────────────────────────────────
+function showSettings(open: boolean): void {
+  el('mainView').hidden = open;
+  el('settingsView').hidden = !open;
+  el('openSettings').setAttribute('aria-expanded', String(open));
+  // The focus follows the page: what had it may be hidden now.
+  el(open ? 'settingsTitle' : 'openSettings').focus();
+}
+
+function fillLanguages(): void {
+  el('language').append(
+    ...OFFERED_LOCALES.map((locale) => {
+      const option = document.createElement('option');
+      option.value = locale;
+      option.lang = tagOf(locale);
+      option.textContent = LANGUAGE_NAMES[locale];
+      return option;
+    })
+  );
+}
+
+// Every text on the page again, in the language now in use.
+async function relabel(): Promise<void> {
+  localizePage(document);
+  applyTheme(theme);
+  applyTransportUi();
+  setHint('');
+  renderPageHolders();
+  if (lastReply) {
+    await render(lastReply);
+  }
+  if (inFlight) {
+    showChecking();
+  }
+}
+
+async function pickLanguage(): Promise<void> {
+  const choice = readLanguageChoice(el<HTMLSelectElement>('language').value);
+  // The worker hears of it from storage, for the toolbar tooltips.
+  void saveLanguageChoice(choice);
+  if (await applyLanguage(choice)) {
+    await relabel();
+  }
+}
+
 // ── boot ─────────────────────────────────────────────────────────────────────
 async function main(): Promise<void> {
+  // At once in the browser's language; a picked one takes a read of the
+  // storage and of its catalogue, and puts the texts in again.
   localizePage(document);
-  let choice = await loadThemeChoice();
-  applyTheme(choice);
+  const [storedTheme, language] = await Promise.all([
+    loadThemeChoice(),
+    loadLanguageChoice(),
+  ]);
+  if (language !== 'auto') {
+    await applyLanguage(language);
+    localizePage(document);
+  }
+  applyTheme(storedTheme);
 
   el('themeToggle').addEventListener('click', () => {
-    choice = nextTheme(choice);
-    void browser.storage.local.set({ [THEME_KEY]: choice });
-    applyTheme(choice);
+    applyTheme(nextTheme(theme));
+    void browser.storage.local.set({ [THEME_KEY]: theme });
   });
+
+  fillLanguages();
+  el<HTMLSelectElement>('language').value = language;
+  el('language').addEventListener('change', () => void pickLanguage());
+  el('openSettings').addEventListener('click', () =>
+    showSettings(el('settingsView').hidden)
+  );
+  el('closeSettings').addEventListener('click', () => showSettings(false));
 
   // Try again re-probes the desktop (a fresh sys_ping through the worker); the
   // unpaired card's Pair opens the pairing window, as the Pairing row's does.
@@ -275,7 +368,10 @@ async function main(): Promise<void> {
 
   // Independent of the desktop: the notice is about the page, so it does not
   // wait for the status round-trip.
-  void showPageHolders();
+  void readPageHolders().then((reply) => {
+    pageHolders = reply;
+    renderPageHolders();
+  });
   await refresh();
 }
 

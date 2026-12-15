@@ -157,6 +157,14 @@
     "message": "已复制",
     "description": "The Copy button's text for a moment after the copy. Very short."
   },
+  "action_download": {
+    "message": "下载 AirNox Wallet",
+    "description": "Popup card 'AirNox Wallet is not connected': opens the AirNox site, where the desktop app is. A button under 'Try again' for a person who never paired, a small link above it for one who has."
+  },
+  "action_back": {
+    "message": "返回",
+    "description": "Tooltip and screen-reader label of the arrow button that leaves the popup's settings page."
+  },
   "version_update_extension": {
     "message": "请更新扩展程序",
     "description": "Popup banner title when this extension is older than the desktop app's protocol."
@@ -242,6 +250,18 @@
   "pairing_state_paired": {
     "message": "已配对",
     "description": "Value in the Pairing row when this browser holds a pairing key. Short."
+  },
+  "settings_title": {
+    "message": "设置",
+    "description": "Title of the popup's settings page, and the tooltip and screen-reader label of the gear button that opens it."
+  },
+  "settings_language": {
+    "message": "语言",
+    "description": "Popup setting label: the language of the extension's interface. The menu beside it lists each language by its own name."
+  },
+  "settings_language_auto": {
+    "message": "跟随浏览器",
+    "description": "First entry of the language menu: the interface follows the browser's language. Short: it sits in a menu about 200 px wide."
   },
   "settings_aria": {
     "message": "传输设置",

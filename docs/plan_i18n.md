@@ -9,14 +9,23 @@ them to the rules the tests apply.
 
 ## Decisions
 
-### D1. The browser's own i18n; the language follows the browser
+### D1. The browser's own i18n; the language follows the browser until one is picked
 
 The text lives in `_locales/<locale>/messages.json` and is read with
 `i18n.getMessage`, the mechanism both Chrome and Firefox provide. The browser
 picks the catalogue from its own interface language and falls back to English
-(`default_locale`) for a language with no catalogue. There is no language
-picker in the popup: an extension follows the browser, and the toolbar
-tooltip and the store description could not follow a picker anyway.
+(`default_locale`) for a language with no catalogue.
+
+The popup's settings page (the gear) has a language menu: `Same as browser`,
+the default, or one of the languages the package carries, each by its own
+name (`LANGUAGE_NAMES` in `src/i18n/locales.ts`). `getMessage` only ever
+answers in the browser's language, so a picked language's catalogue is read
+from the package and put behind `t()` (`src/i18n/language.ts`); the CSP's
+`connect-src 'self'` is there for that read. The popup, the pairing window and
+the toolbar tooltip follow the pick; the description on the browser's
+extensions page and in the store cannot, and stays in the browser's language.
+The pick is kept in `storage.local` (`airnox_language`). The first plan had no
+menu; the owner asked for one, and it came with 0.2.2.
 
 ### D2. The languages: AirNox Vault's set
 

@@ -27,162 +27,273 @@
             alt=""
           />AirNox
         </a>
-        <button
-          class="toggle"
-          id="themeToggle"
-          type="button"
-          aria-label="Theme: following system"
-          title="Theme: following system"
-          data-i18n-aria-label="theme_auto"
-          data-i18n-title="theme_auto"
-        >
-          ◐
-        </button>
+        <div class="hdr-actions">
+          <button
+            class="toggle"
+            id="themeToggle"
+            type="button"
+            aria-label="Theme: following system"
+            title="Theme: following system"
+            data-i18n-aria-label="theme_auto"
+            data-i18n-title="theme_auto"
+          >
+            ◐
+          </button>
+          <button
+            class="toggle"
+            id="openSettings"
+            type="button"
+            aria-label="Settings"
+            title="Settings"
+            data-i18n-aria-label="settings_title"
+            data-i18n-title="settings_title"
+            aria-controls="settingsView"
+            aria-expanded="false"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="3.2" />
+              <path
+                d="M10.3 4.8L10.5 2.1L13.5 2.1L13.7 4.8L15.9 5.7L17.9 4L20 6.1L18.3 8.1L19.2 10.3L21.9 10.5L21.9 13.5L19.2 13.7L18.3 15.9L20 17.9L17.9 20L15.9 18.3L13.7 19.2L13.5 21.9L10.5 21.9L10.3 19.2L8.1 18.3L6.1 20L4 17.9L5.7 15.9L4.8 13.7L2.1 13.5L2.1 10.5L4.8 10.3L5.7 8.1L4 6.1L6.1 4L8.1 5.7Z"
+              />
+            </svg>
+          </button>
+        </div>
       </header>
 
-      <section
-        class="status checking"
-        id="status"
-        data-state="offline"
-        role="status"
-        aria-live="polite"
-      >
-        <span class="dot" aria-hidden="true"></span>
-        <div class="status-text">
-          <div class="label" id="statusLabel" data-i18n="status_checking">
-            Checking…
+      <div class="view" id="mainView">
+        <section
+          class="status checking"
+          id="status"
+          data-state="offline"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="dot" aria-hidden="true"></span>
+          <div class="status-text">
+            <div class="label" id="statusLabel" data-i18n="status_checking">
+              Checking…
+            </div>
+            <div class="sublabel" id="statusSub" data-i18n="status_contacting">
+              Contacting the AirNox Wallet desktop app.
+            </div>
           </div>
-          <div class="sublabel" id="statusSub" data-i18n="status_contacting">
-            Contacting the AirNox Wallet desktop app.
+          <!-- The desktop app's download, on the not-connected card only: this
+             small link above the action once the browser has paired, the button
+             under it before that (popup_view.ts, DownloadOffer). -->
+          <div class="download-line" id="downloadLine" hidden>
+            <a
+              class="row-link"
+              id="downloadLink"
+              href="https://airnox.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-i18n="action_download"
+              >Download AirNox Wallet</a
+            >
           </div>
-        </div>
-        <button
-          class="btn-retry"
-          id="retry"
-          type="button"
-          aria-label="Retry connection to AirNox Wallet desktop"
-          data-i18n-aria-label="action_retry_aria"
-          data-i18n="action_retry"
+          <button
+            class="btn-retry"
+            id="retry"
+            type="button"
+            aria-label="Retry connection to AirNox Wallet desktop"
+            data-i18n-aria-label="action_retry_aria"
+            data-i18n="action_retry"
+            hidden
+          >
+            Retry
+          </button>
+          <a
+            class="btn-download"
+            id="downloadButton"
+            href="https://airnox.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="action_download"
+            hidden
+            >Download AirNox Wallet</a
+          >
+        </section>
+
+        <section
+          class="version-banner"
+          id="versionBanner"
+          role="alert"
+          aria-live="assertive"
           hidden
         >
-          Retry
-        </button>
-      </section>
+          <span class="version-banner-icon" aria-hidden="true">!</span>
+          <div class="version-banner-text">
+            <div class="version-banner-label" id="versionBannerLabel"></div>
+            <div class="version-banner-detail" id="versionBannerDetail"></div>
+          </div>
+        </section>
 
-      <section
-        class="version-banner"
-        id="versionBanner"
-        role="alert"
-        aria-live="assertive"
-        hidden
-      >
-        <span class="version-banner-icon" aria-hidden="true">!</span>
-        <div class="version-banner-text">
-          <div class="version-banner-label" id="versionBannerLabel"></div>
-          <div class="version-banner-detail" id="versionBannerDetail"></div>
-        </div>
-      </section>
+        <section
+          class="holder-banner"
+          id="holderBanner"
+          role="status"
+          aria-live="polite"
+          hidden
+        >
+          <span class="holder-banner-icon" aria-hidden="true">!</span>
+          <div class="holder-banner-text">
+            <div class="holder-banner-label" id="holderBannerLabel"></div>
+            <div class="holder-banner-detail" id="holderBannerDetail"></div>
+          </div>
+        </section>
 
-      <section
-        class="holder-banner"
-        id="holderBanner"
-        role="status"
-        aria-live="polite"
-        hidden
-      >
-        <span class="holder-banner-icon" aria-hidden="true">!</span>
-        <div class="holder-banner-text">
-          <div class="holder-banner-label" id="holderBannerLabel"></div>
-          <div class="holder-banner-detail" id="holderBannerDetail"></div>
-        </div>
-      </section>
-
-      <ul class="rows">
-        <li class="row">
-          <span class="row-key" data-i18n="row_instance">Instance</span>
-          <span class="row-val" id="iid" title="">—</span>
-          <button
-            class="copy"
-            id="copyIid"
-            type="button"
-            aria-label="Copy the full instance id"
-            data-i18n-aria-label="row_instance_copy_aria"
-            data-i18n="action_copy"
-          >
-            Copy
-          </button>
-        </li>
-        <li class="row">
-          <span class="row-key" data-i18n="row_port">Port</span>
-          <span class="row-val" id="port">—</span>
-          <!-- Decorative reinforcement of the offline state, which the status
+        <ul class="rows">
+          <li class="row">
+            <span class="row-key" data-i18n="row_instance">Instance</span>
+            <span class="row-val" id="iid" title="">—</span>
+            <button
+              class="copy"
+              id="copyIid"
+              type="button"
+              aria-label="Copy the full instance id"
+              data-i18n-aria-label="row_instance_copy_aria"
+              data-i18n="action_copy"
+            >
+              Copy
+            </button>
+          </li>
+          <li class="row">
+            <span class="row-key" data-i18n="row_port">Port</span>
+            <span class="row-val" id="port">—</span>
+            <!-- Decorative reinforcement of the offline state, which the status
                block already announces via its role="status" live region. -->
-          <span
-            class="row-warn"
-            id="portWarn"
-            title="A wrong port is a common cause of a missing connection"
-            data-i18n-title="row_port_warn"
-            aria-hidden="true"
-            hidden
-            >⚠</span
-          >
-        </li>
-        <li class="row">
-          <span class="row-key" data-i18n="row_pairing">Pairing</span>
-          <span class="row-val" id="pairState">—</span>
-          <button
-            class="copy"
-            id="pairOpen"
-            type="button"
-            aria-label="Pair this extension with AirNox Wallet by a code"
-            data-i18n-aria-label="action_pair_aria"
-            data-i18n="action_pair"
-          >
-            Pair
-          </button>
-        </li>
-      </ul>
+            <span
+              class="row-warn"
+              id="portWarn"
+              title="A wrong port is a common cause of a missing connection"
+              data-i18n-title="row_port_warn"
+              aria-hidden="true"
+              hidden
+              >⚠</span
+            >
+          </li>
+          <li class="row">
+            <span class="row-key" data-i18n="row_pairing">Pairing</span>
+            <span class="row-val" id="pairState">—</span>
+            <button
+              class="copy"
+              id="pairOpen"
+              type="button"
+              aria-label="Pair this extension with AirNox Wallet by a code"
+              data-i18n-aria-label="action_pair_aria"
+              data-i18n="action_pair"
+            >
+              Pair
+            </button>
+          </li>
+        </ul>
 
+        <section
+          class="settings"
+          aria-label="Transport settings"
+          data-i18n-aria-label="settings_aria"
+        >
+          <div class="setting">
+            <span class="row-key" data-i18n="settings_mode"
+              >Transport mode</span
+            >
+            <button
+              class="mode-btn"
+              id="modeBtn"
+              type="button"
+              data-i18n="settings_mode_auto"
+            >
+              Auto
+            </button>
+          </div>
+          <div class="setting" id="manualPortRow" hidden>
+            <span class="row-key" data-i18n="settings_manual_port"
+              >Manual port</span
+            >
+            <input
+              class="port-input"
+              id="manualPort"
+              type="number"
+              min="1025"
+              max="65535"
+              inputmode="numeric"
+              aria-label="Manual loopback port"
+              data-i18n-aria-label="settings_manual_port_aria"
+            />
+            <button
+              class="btn-save"
+              id="savePort"
+              type="button"
+              data-i18n="action_save"
+            >
+              Save
+            </button>
+          </div>
+          <p class="settings-hint" id="settingsHint" aria-live="polite"></p>
+        </section>
+      </div>
+
+      <!-- The settings page, in place of the main view (the gear). -->
       <section
-        class="settings"
-        aria-label="Transport settings"
-        data-i18n-aria-label="settings_aria"
+        class="view settings-view"
+        id="settingsView"
+        aria-labelledby="settingsTitle"
+        hidden
       >
+        <div class="view-head">
+          <button
+            class="toggle back"
+            id="closeSettings"
+            type="button"
+            aria-label="Back"
+            title="Back"
+            data-i18n-aria-label="action_back"
+            data-i18n-title="action_back"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+          </button>
+          <h1
+            class="view-title"
+            id="settingsTitle"
+            tabindex="-1"
+            data-i18n="settings_title"
+          >
+            Settings
+          </h1>
+        </div>
         <div class="setting">
-          <span class="row-key" data-i18n="settings_mode">Transport mode</span>
-          <button
-            class="mode-btn"
-            id="modeBtn"
-            type="button"
-            data-i18n="settings_mode_auto"
+          <label class="row-key" for="language" data-i18n="settings_language"
+            >Language</label
           >
-            Auto
-          </button>
+          <!-- popup.ts adds each language by its own name. -->
+          <select class="select" id="language">
+            <option value="auto" data-i18n="settings_language_auto">
+              Same as browser
+            </option>
+          </select>
         </div>
-        <div class="setting" id="manualPortRow" hidden>
-          <span class="row-key" data-i18n="settings_manual_port"
-            >Manual port</span
-          >
-          <input
-            class="port-input"
-            id="manualPort"
-            type="number"
-            min="1025"
-            max="65535"
-            inputmode="numeric"
-            aria-label="Manual loopback port"
-            data-i18n-aria-label="settings_manual_port_aria"
-          />
-          <button
-            class="btn-save"
-            id="savePort"
-            type="button"
-            data-i18n="action_save"
-          >
-            Save
-          </button>
-        </div>
-        <p class="settings-hint" id="settingsHint" aria-live="polite"></p>
       </section>
     </div>
 

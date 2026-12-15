@@ -151,10 +151,12 @@ for (const target of BROWSER_TARGETS) {
       | undefined;
     assert.ok(csp, 'content_security_policy must be set');
     assert.deepEqual(Object.keys(csp), ['extension_pages']);
+    // connect-src: the desktop's loopback socket, and 'self' for the package's
+    // own files (the catalogue of a language picked in the popup).
     assert.equal(
       csp.extension_pages,
       "default-src 'self'; script-src 'self'; object-src 'none'; " +
-        "base-uri 'none'; connect-src ws://127.0.0.1:*"
+        "base-uri 'none'; connect-src 'self' ws://127.0.0.1:*"
     );
   });
 
