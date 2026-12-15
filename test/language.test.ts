@@ -107,14 +107,14 @@ test('a catalogue that cannot be read leaves the browser language', async (c) =>
   assert.equal(t('status_ready_title'), 'browser text');
 });
 
-test('both downloads on the not-connected card open the site in a new tab', () => {
+test('both downloads on the not-connected card open the downloads page in a new tab', () => {
   const html = readFileSync(
     join(__dirname, '..', 'src/popup/popup.html'),
     'utf8'
   );
   for (const id of ['downloadLink', 'downloadButton']) {
     const tag = new RegExp(`<a\\s[^>]*id="${id}"[^>]*>`).exec(html)?.[0] ?? '';
-    assert.match(tag, /href="https:\/\/airnox\.app"/, id);
+    assert.match(tag, /href="https:\/\/airnox\.app\/downloads"/, id);
     assert.match(tag, /target="_blank"/, id);
     assert.match(tag, /rel="noopener noreferrer"/, id);
   }
