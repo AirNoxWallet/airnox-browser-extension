@@ -432,7 +432,7 @@
     "description": "Pairing failure title: incompatible protocol versions."
   },
   "pairing_failed_incompatible_detail": {
-    "message": "Обновите устаревший компонент, затем попробуйте снова.",
+    "message": "Обновите то, что устарело: десктопное приложение или расширение. Затем попробуйте снова.",
     "description": "Pairing failure text under 'AirNox Wallet and the extension do not match'."
   },
   "pairing_failed_refused_title": {
@@ -452,7 +452,7 @@
     "description": "Pairing failure text under 'AirNox Wallet refused the request'."
   },
   "pairing_failed_desktop_error_title": {
-    "message": "AirNox Wallet не удалось выполнить сопряжение",
+    "message": "AirNox Wallet не смог выполнить сопряжение",
     "description": "Pairing failure title: an error inside the desktop app."
   },
   "pairing_failed_desktop_error_detail": {
@@ -492,7 +492,7 @@
     "description": "Pairing failure text under 'The pairing could not be kept'."
   },
   "pairing_failed_no_attempt_title": {
-    "message": "Сопряжение не выполняется",
+    "message": "Сопряжение не начато",
     "description": "Pairing failure title: a code was submitted with no attempt open."
   },
   "pairing_failed_no_attempt_detail": {
