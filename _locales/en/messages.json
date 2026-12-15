@@ -151,6 +151,14 @@
     "message": "Copied",
     "description": "The Copy button's text for a moment after the copy. Very short."
   },
+  "action_download": {
+    "message": "Download AirNox Wallet",
+    "description": "Popup card 'AirNox Wallet is not connected': opens the AirNox site, where the desktop app is. A button under 'Try again' for a person who never paired, a small link above it for one who has."
+  },
+  "action_back": {
+    "message": "Back",
+    "description": "Tooltip and screen-reader label of the arrow button that leaves the popup's settings page."
+  },
 
   "version_update_extension": {
     "message": "Update the extension",
@@ -228,6 +236,18 @@
   "pairing_state_paired": {
     "message": "Paired",
     "description": "Value in the Pairing row when this browser holds a pairing key. Short."
+  },
+  "settings_title": {
+    "message": "Settings",
+    "description": "Title of the popup's settings page, and the tooltip and screen-reader label of the gear button that opens it."
+  },
+  "settings_language": {
+    "message": "Language",
+    "description": "Popup setting label: the language of the extension's interface. The menu beside it lists each language by its own name."
+  },
+  "settings_language_auto": {
+    "message": "Same as browser",
+    "description": "First entry of the language menu: the interface follows the browser's language. Short: it sits in a menu about 200 px wide."
   },
 
   "settings_aria": {

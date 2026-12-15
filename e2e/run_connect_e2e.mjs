@@ -80,7 +80,12 @@
 //      connect inside the cooldown asks for it no more; once a desktop
 //      that holds no pairing for this browser is up, the card's Try again
 //      turns it to the not-paired card, whose action is Pair, and the tab's
-//      badge says the browser is not paired.
+//      badge says the browser is not paired; Russian picked in the popup's
+//      settings turns the popup, the tab's tooltip and the pairing window to
+//      it; and the
+//      not-connected card offers the desktop app's download as a button under
+//      Try again until this browser has paired, then as a link above it, also
+//      once the pairing key itself is gone.
 //
 // Empirically the `ws://127.0.0.1/*` host_permission IS required — Chrome gates
 // the SW WebSocket on it; removing it fails scenario 1 with a 4900
@@ -97,7 +102,7 @@
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { startDesktopStub } from './desktop_stub.mjs';
@@ -412,11 +417,10 @@ async function pairOnPage(pairing, desktop, codesBefore) {
   await pairing.waitForSelector('#pairForm:not([hidden])', { timeout: 8000 });
   await pairing.fill('#pairCode', desktop.shownCodes.at(-1));
   await pairing.click('#pairSubmit');
-  await pairing.waitForFunction(
-    () => document.getElementById('pairTitle')?.textContent?.includes('Paired'),
-    null,
-    { timeout: 8000 }
-  );
+  // The paired step's tone, not its title: the page may be in any language.
+  await pairing.waitForSelector('#pairStatus[data-state="unlocked"]', {
+    timeout: 8000,
+  });
 }
 
 // Stop the extension's service worker, as an MV3 eviction would, over CDP from
@@ -484,7 +488,8 @@ async function toolbarPair(context, extensionId) {
 }
 
 // Pair a fresh browser on the extension's pairing page (the popup's Pairing row
-// opens it), and wait for the socket the pairing ran on to authenticate.
+// opens it), and wait for the socket the pairing ran on to authenticate. Gives
+// back the title the page ended on.
 async function pairBrowser(context, desktop) {
   const extensionId = new URL(context.serviceWorkers()[0].url()).host;
   const pairing = await context.newPage();
@@ -494,11 +499,13 @@ async function pairBrowser(context, desktop) {
     `chrome-extension://${extensionId}/src/popup/pairing.html`
   );
   await pairOnPage(pairing, desktop, codesBefore);
+  const title = await pairing.textContent('#pairTitle');
   await pairing.close();
   await waitFor(
     () => desktop.authenticatedCount() > handshakesBefore,
     'the handshake after the pairing'
   );
+  return title;
 }
 
 // The instance's own sockets (the AUTO probe's placeholder iid excluded), from
@@ -1320,6 +1327,26 @@ async function pushChainScenario({ label, stubVersion, profileDir, log }) {
   );
 }
 
+// In the popup's page: how the not-connected card offers the desktop app
+// (popup_view.ts, DownloadOffer), as the pixels between it and Try again.
+const OFFER_SCRIPT = () => {
+  window.downloadOffer = () => {
+    const box = (id) => document.getElementById(id).getBoundingClientRect();
+    const retry = box('retry');
+    const link = box('downloadLink');
+    const button = box('downloadButton');
+    return {
+      link: link.height > 0 ? retry.top - link.bottom : null,
+      button: button.height > 0 ? button.top - retry.bottom : null,
+    };
+  };
+};
+
+// The catalogue the popup shows once Russian is picked in its settings.
+const RUSSIAN = JSON.parse(
+  readFileSync(join(here, '..', '_locales', 'ru', 'messages.json'), 'utf8')
+);
+
 // No desktop listening, then one that holds no pairing for this browser. The
 // worker's popup contexts are counted through runtime.getContexts, which sees
 // a popup action.openPopup opened whether or not the harness gets a page for it;
@@ -1396,8 +1423,11 @@ async function statePopupScenario({ label, stubVersion, profileDir, log }) {
             card: status.classList.contains('card'),
             title: document.getElementById('statusLabel').textContent,
             action: action.hidden ? null : action.textContent,
+            lang: document.documentElement.lang,
+            download: window.downloadOffer(),
           };
         });
+      await view.evaluate(OFFER_SCRIPT);
       const settled = (state) =>
         view
           .waitForFunction(
@@ -1429,7 +1459,80 @@ async function statePopupScenario({ label, stubVersion, profileDir, log }) {
             markedTabs(b).some((t) => t.text === '!')
           )
         );
+
+        // The settings page's language menu, in a browser that stays in its
+        // own language: the popup, the tab's tooltip and, opened afresh, the
+        // popup again.
+        await view.click('#openSettings');
+        await view.selectOption('#language', 'ru');
+        await view
+          .waitForFunction(
+            () =>
+              document.documentElement.lang === 'ru' &&
+              !document.getElementById('status').classList.contains('checking'),
+            undefined,
+            { timeout: 5000 }
+          )
+          .catch(() => undefined);
+        await view.click('#closeSettings');
+        const picked = await card();
+        const pickedBadge = markedTabs(
+          await badgesWhen(context, (b) =>
+            markedTabs(b).some(
+              (t) => t.title === RUSSIAN.badge_not_paired.message
+            )
+          )
+        );
+
+        // Paired, then no desktop again: the download is only a link, with the
+        // mark of the pairing or with its key alone (a pairing from before the
+        // mark), and still with the mark alone (the browser evicted the key).
+        const pairedTitle = await pairBrowser(context, unpairedDesktop);
+        await unpairedDesktop.close();
+        const pairedOnce = () =>
+          sw.evaluate(async () => {
+            const key = 'airnox_paired_once';
+            return (await chrome.storage.local.get(key))[key];
+          });
+        const reopened = async () => {
+          await view.goto('about:blank');
+          await view.goto(
+            `chrome-extension://${extensionId}/src/popup/popup.html`
+          );
+          await view.evaluate(OFFER_SCRIPT);
+          await settled('offline');
+          return { ...(await card()), mark: await pairedOnce() };
+        };
+        const marked = await reopened();
+        await sw.evaluate(() =>
+          chrome.storage.local.remove('airnox_paired_once')
+        );
+        const keyOnly = await reopened();
+        await sw.evaluate(
+          () =>
+            new Promise((resolve, reject) => {
+              const open = indexedDB.open('airnox-auth');
+              open.onerror = () => reject(open.error);
+              open.onsuccess = () => {
+                const tx = open.result.transaction('pairing-keys', 'readwrite');
+                tx.objectStore('pairing-keys').clear();
+                tx.onerror = () => reject(tx.error);
+                tx.oncomplete = () => {
+                  open.result.close();
+                  resolve();
+                };
+              };
+            })
+        );
+        const markOnly = await reopened();
+
         return {
+          picked,
+          pickedBadge,
+          pairedTitle,
+          marked,
+          keyOnly,
+          markOnly,
           passive,
           popupsAfterPassive,
           connect,
@@ -1978,6 +2081,42 @@ function assertStatePopup(r, failures) {
       r.unpaired.title === 'This browser is not paired' &&
       r.unpaired.action === 'Pair',
     JSON.stringify(r.unpaired)
+  );
+  // At least 16px from Try again, so a press meant for one misses the other.
+  const asButton = (d) => d.link === null && d.button >= 16;
+  const asLink = (d) => d.button === null && d.link >= 16;
+  check(
+    failures,
+    'a browser that never paired is not offered the download as a button under Try again, on the not-connected card only',
+    asButton(r.offline.download) &&
+      r.unpaired.download.link === null &&
+      r.unpaired.download.button === null,
+    JSON.stringify([r.offline.download, r.unpaired.download])
+  );
+  check(
+    failures,
+    'picking Russian in the settings did not turn the popup, the tooltip and the pairing window to it',
+    r.unpaired.lang === 'en-GB' &&
+      r.picked.lang === 'ru' &&
+      r.picked.state === 'unpaired' &&
+      r.picked.title === RUSSIAN.status_unpaired_title.message &&
+      r.picked.action === RUSSIAN.action_pair.message &&
+      r.pickedBadge.length === 1 &&
+      r.pickedBadge[0].title === RUSSIAN.badge_not_paired.message &&
+      r.pairedTitle === RUSSIAN.pairing_paired_title.message,
+    JSON.stringify([r.picked, r.pickedBadge, r.pairedTitle])
+  );
+  check(
+    failures,
+    'a browser that has paired is not offered the download as a link above Try again, in the picked language',
+    [r.marked, r.keyOnly, r.markOnly].every(
+      (c) =>
+        asLink(c.download) &&
+        c.mark === true &&
+        c.lang === 'ru' &&
+        c.title === RUSSIAN.status_offline_title.message
+    ),
+    JSON.stringify([r.marked, r.keyOnly, r.markOnly])
   );
   check(
     failures,

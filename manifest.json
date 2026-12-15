@@ -3,7 +3,7 @@
   "minimum_chrome_version": "133",
   "name": "AirNox",
   "short_name": "AirNox",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "__MSG_ext_description__",
   "default_locale": "en",
   "author": "AirNox",
@@ -36,7 +36,7 @@
     }
   ],
   "content_security_policy": {
-    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; connect-src ws://127.0.0.1:*"
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'self' ws://127.0.0.1:*"
   },
   "action": {
     "default_icon": {

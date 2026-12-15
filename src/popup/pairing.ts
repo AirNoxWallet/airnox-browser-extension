@@ -11,12 +11,14 @@
 
 import browser from 'webextension-polyfill';
 import { localizePage } from '../i18n/dom';
+import { applyLanguage, loadLanguageChoice } from '../i18n/language_store';
 import {
   PAIRED_MESSAGE,
   PAIR_RELAY_MESSAGE,
   parsePairRelayReply,
 } from '../protocol/bridge';
 import { saveAuthKey } from '../transport/auth_key_store';
+import { markPairedOnce } from '../transport/paired_once';
 import { PairingFlow } from '../transport/pairing_flow';
 import { PairingStep, derivePairingView, readOriginHint } from './pairing_view';
 import { THEME_KEY, isThemeChoice, resolveTheme } from './popup_view';
@@ -33,12 +35,20 @@ const flow = new PairingFlow({
         params,
       })
     ),
-  saveKey: saveAuthKey,
+  saveKey: async (iid, key) => {
+    await saveAuthKey(iid, key);
+    // Only the popup's download offer reads it: a pairing whose key is stored
+    // does not fail over it.
+    await markPairedOnce().catch(() => undefined);
+  },
 });
 
 const origin = readOriginHint(window.location.search);
 
+let shown: PairingStep = { kind: 'ready', origin };
+
 function render(step: PairingStep): void {
+  shown = step;
   const view = derivePairingView(step);
   el('pairStatus').setAttribute(
     'data-state',
@@ -97,6 +107,16 @@ async function applyTheme(): Promise<void> {
   );
 }
 
+// The language picked in the popup's settings. The page is up in the browser's
+// own by then, so a pick puts every text in again, the current step's included.
+async function applyPickedLanguage(): Promise<void> {
+  const choice = await loadLanguageChoice();
+  if (choice !== 'auto' && (await applyLanguage(choice))) {
+    localizePage(document);
+    render(shown);
+  }
+}
+
 function main(): void {
   localizePage(document);
   void applyTheme();
@@ -108,7 +128,8 @@ function main(): void {
   el('pairAgain').addEventListener('click', () => void begin());
   el('pairClose').addEventListener('click', () => window.close());
   // Nothing goes to the desktop until the person presses Pair.
-  render({ kind: 'ready', origin });
+  render(shown);
+  void applyPickedLanguage();
 }
 
 main();

@@ -28,6 +28,8 @@ import {
   WalletNotice,
   pairingPagePath,
 } from '../protocol/bridge';
+import { LANGUAGE_KEY, readLanguageChoice } from '../i18n/language';
+import { applyLanguage, loadLanguageChoice } from '../i18n/language_store';
 import { BackgroundRouter } from './background_router';
 import { relayPairFrame } from './pair_relay';
 import { isExtensionPageSender } from './sender_policy';
@@ -328,6 +330,14 @@ async function forgetAccountsInEveryTab(): Promise<void> {
 // while the user is just browsing. web3_tabs.ts holds which tabs those are,
 // badge_state.ts what they show, badge.ts how it is painted.
 
+// The tooltip is in the language picked in the popup's settings, which each
+// worker reads afresh; nothing is painted before it has. Each change waits for
+// the one before it, so the last pick is the one that stays.
+const noop = (): void => undefined;
+let languageReady: Promise<void> = loadLanguageChoice()
+  .then(applyLanguage)
+  .then(noop, noop);
+
 const currentFace = (): BadgeFace =>
   badgeFace(
     lastStatus.connected,
@@ -349,6 +359,7 @@ const adoptFlight = singleFlight(async () => {
 // Repaint every web3 tab after a status change. A no-op when the face has not
 // moved, so the once-a-minute heartbeat does not repaint the toolbar for nothing.
 async function repaintWeb3Tabs(): Promise<void> {
+  await languageReady;
   const face = currentFace();
   if (paintedFace && sameFace(paintedFace, face)) {
     return;
@@ -372,9 +383,22 @@ async function markWeb3Tab(tabId: number | undefined): Promise<void> {
     return;
   }
   if (fresh) {
+    await languageReady;
     await paintTab(tabId, currentFace());
   }
 }
+
+// The popup's settings changed the language: the tooltips follow at once. A
+// worker this very event woke has asked no desktop yet, and paints once its
+// heartbeat has.
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !(LANGUAGE_KEY in changes)) {
+    return;
+  }
+  const choice = readLanguageChoice(changes[LANGUAGE_KEY].newValue);
+  languageReady = languageReady.then(() => applyLanguage(choice)).then(noop);
+  void (statusKnown ? repaintWeb3Tabs() : heartbeat());
+});
 
 browser.runtime.onConnect.addListener((port) => {
   if (port.name !== 'airnox') {

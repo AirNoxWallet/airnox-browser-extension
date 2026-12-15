@@ -342,6 +342,43 @@ test('a desktop that answered but could not confirm this browser is not told to 
   assert.equal(off.label, 'AirNox Wallet is not connected');
 });
 
+test('the not-connected card offers the download: a button until this browser has paired, then a link', () => {
+  const offline = { connected: false, iid: 'x', port: null };
+  const offer = (paired?: boolean, pairedOnce?: boolean): unknown =>
+    deriveStatusView(offline, paired, pairedOnce).download;
+  assert.equal(offer(false, false), 'button');
+  assert.equal(offer(undefined, false), 'button');
+  assert.equal(offer(), 'button');
+  // A key held now, or a pairing made once whose key is gone or unreadable.
+  assert.equal(offer(true, false), 'link');
+  assert.equal(offer(true, true), 'link');
+  assert.equal(offer(false, true), 'link');
+  assert.equal(offer(undefined, true), 'link');
+});
+
+test('no card offers the download once a desktop app has answered', () => {
+  const on = { connected: true, iid: 'x', port: 8114 };
+  const replies = [
+    { connected: false, iid: 'x', port: null, handshakeFailed: true },
+    { ...on, notPaired: true },
+    { ...on, status: 'unlocked' as const },
+    { ...on, status: 'locked' as const },
+    {
+      ...on,
+      notice: { kind: 'connect' as const, origin: 'https://app.example' },
+    },
+  ];
+  for (const reply of replies) {
+    for (const paired of [true, false]) {
+      assert.equal(
+        deriveStatusView(reply, paired, paired).download,
+        null,
+        JSON.stringify(reply)
+      );
+    }
+  }
+});
+
 // ── the switch-to-the-wallet card ─────────────────────────────────────────────
 
 const LONG_ORIGIN =
