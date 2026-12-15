@@ -44,7 +44,13 @@ npm test            # node:test over test/*.test.ts
 npm run build       # both targets into dist/
 npm run e2e         # builds the Chrome target and drives it against a desktop stub
 npm run package     # the store packages
+npm run build -- --dev   # both targets, with the draft translations
+npm run i18n -- status   # the translation workspace (docs/plan_i18n.md)
 ```
+
+The interface text is in `_locales/` (English the source). Translations are
+made outside the repository and come in through `npm run i18n`; a draft ships
+only in a `--dev` build until it is reviewed (`docs/plan_i18n.md`).
 
 `npm run e2e` runs on Linux and needs Playwright's Chromium (`npx playwright
 install chromium`). The Firefox target is checked by hand, as `docs/publishing.md`

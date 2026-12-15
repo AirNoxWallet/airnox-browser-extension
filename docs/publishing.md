@@ -131,9 +131,11 @@ credentials (`web-ext` is pinned at 10.7.0).
 The extension is named **AirNox** (manifest `name`, `short_name` and the
 toolbar title; the name dApps see in EIP-6963, Wallet Standard and TON
 Connect). The desktop application it serves keeps its name, **AirNox Wallet**.
-The manifest's `description` is the store summary (at most 132 characters):
-"Connects web3 sites to the AirNox Wallet desktop app, which keeps your keys
-and asks you to approve every request." The site is `https://airnox.app`
+The manifest's `description` is the store summary (at most 132 characters),
+`ext_description` in `_locales/en/messages.json` and translated with the rest
+of the interface (`docs/plan_i18n.md`): "Connects web3 sites to the AirNox
+Wallet desktop app, which keeps your keys and asks you to approve every
+request." The site is `https://airnox.app`
 (`homepage_url`, and the popup's header links to it).
 
 Present: `store/chrome-web-store-icon-128.png`, the Chrome Web Store icon:

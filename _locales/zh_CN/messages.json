@@ -1,0 +1,502 @@
+{
+  "locale_tag": {
+    "message": "zh-CN",
+    "description": "Not a text: the BCP 47 tag of this translation (the page's lang, its direction and how lists are joined). Set by the tooling, never translated."
+  },
+  "ext_description": {
+    "message": "将 web3 网站连接到 AirNox Wallet 桌面应用，由其保管密钥并在每次请求时请您批准。",
+    "description": "The store summary and the description on the browser's extensions page. At most 132 characters (the Chrome Web Store refuses a longer one)."
+  },
+  "badge_offline": {
+    "message": "AirNox — 桌面应用未运行",
+    "description": "Tooltip of the toolbar icon on a site that uses web3, when the desktop app does not answer. Starts with the extension's name, AirNox."
+  },
+  "badge_update": {
+    "message": "AirNox — 需要更新",
+    "description": "Toolbar tooltip when the extension and the desktop app speak incompatible protocol versions."
+  },
+  "badge_not_paired": {
+    "message": "AirNox — 此浏览器未配对",
+    "description": "Toolbar tooltip when the desktop app answers but holds no pairing for this browser."
+  },
+  "badge_ready": {
+    "message": "AirNox — 可用于签名",
+    "description": "Toolbar tooltip when the desktop app is connected and unlocked."
+  },
+  "badge_locked": {
+    "message": "AirNox — 钱包已锁定",
+    "description": "Toolbar tooltip when the desktop app is connected but locked."
+  },
+  "status_checking": {
+    "message": "正在检查…",
+    "description": "Popup status title while the extension asks the desktop app for its state. Short."
+  },
+  "status_contacting": {
+    "message": "正在连接 AirNox Wallet 桌面应用。",
+    "description": "Popup status line under 'Checking…' when the popup has just opened."
+  },
+  "status_unconfirmed_title": {
+    "message": "AirNox Wallet 无法确认此浏览器",
+    "description": "Popup card title: a desktop app answered, but the proof of this browser's pairing failed (another profile is open, or it no longer holds the pairing)."
+  },
+  "status_unconfirmed_detail": {
+    "message": "请打开与此浏览器配对的配置文件后重试，或重新配对。",
+    "description": "Popup card text under 'AirNox Wallet could not confirm this browser'. 'Profile' is a profile of the desktop app."
+  },
+  "status_offline_title": {
+    "message": "未连接到 AirNox Wallet",
+    "description": "Popup card title when no desktop app answers on this computer."
+  },
+  "status_offline_detail": {
+    "message": "请在此电脑上启动 AirNox Wallet，然后重试。",
+    "description": "Popup card text under 'AirNox Wallet is not connected'."
+  },
+  "status_unrecognised_title": {
+    "message": "AirNox Wallet 无法识别此浏览器",
+    "description": "Popup card title: this browser keeps a pairing, but the profile open in the desktop app does not hold it."
+  },
+  "status_unrecognised_detail": {
+    "message": "如果当前打开了其他配置文件，请切换回与此浏览器配对的配置文件；否则请重新配对。",
+    "description": "Popup card text under 'AirNox Wallet does not recognise this browser'."
+  },
+  "status_unpaired_title": {
+    "message": "此浏览器未配对",
+    "description": "Popup card title when the desktop app holds no pairing for this browser."
+  },
+  "status_unpaired_detail": {
+    "message": "将其与 AirNox Wallet 配对即可连接网站：输入桌面应用显示的配对码。",
+    "description": "Popup card text under 'This browser is not paired'. 'The code' is the pairing code the desktop app shows and the person types in the pairing window."
+  },
+  "status_switch_title": {
+    "message": "请切换至 AirNox Wallet",
+    "description": "Popup card title when a site's request waits for the person in the desktop app's own window."
+  },
+  "notice_connect": {
+    "message": "请在 AirNox Wallet 中选择要连接到 $ORIGIN$ 的钱包。",
+    "description": "Popup card text under 'Switch to AirNox Wallet' for a site that asks to connect. The site's origin is shown whole.",
+    "placeholders": {
+      "origin": {
+        "content": "$1",
+        "example": "https://app.example"
+      }
+    }
+  },
+  "notice_sign": {
+    "message": "请在 AirNox Wallet 中核对并批准来自 $ORIGIN$ 的请求。",
+    "description": "Popup card text under 'Switch to AirNox Wallet' for a site that asks to sign or send.",
+    "placeholders": {
+      "origin": {
+        "content": "$1",
+        "example": "https://app.example"
+      }
+    }
+  },
+  "notice_review": {
+    "message": "请在 AirNox Wallet 中核对来自 $ORIGIN$ 的请求。",
+    "description": "Popup card text under 'Switch to AirNox Wallet' for a site that asks to add a network or watch a token.",
+    "placeholders": {
+      "origin": {
+        "content": "$1",
+        "example": "https://app.example"
+      }
+    }
+  },
+  "status_ready_title": {
+    "message": "可用于签名",
+    "description": "Popup status title when the desktop app is connected and unlocked. Short."
+  },
+  "status_ready_detail": {
+    "message": "AirNox Wallet 桌面应用已连接且已解锁。",
+    "description": "Popup status line under 'Ready to sign'."
+  },
+  "status_locked_title": {
+    "message": "钱包已锁定",
+    "description": "Popup status title when the desktop app is connected but locked. Short."
+  },
+  "status_locked_detail": {
+    "message": "请在电脑上解锁 AirNox Wallet 以批准请求。",
+    "description": "Popup status line under 'Wallet locked'."
+  },
+  "action_try_again": {
+    "message": "重试",
+    "description": "Button: ask the desktop app again (popup cards and the pairing window). Short."
+  },
+  "action_retry": {
+    "message": "重试",
+    "description": "Small button beside 'Wallet locked': check the desktop app again. Very short."
+  },
+  "action_retry_aria": {
+    "message": "重试连接到 AirNox Wallet 桌面应用",
+    "description": "Screen-reader label of the Retry / Try again button."
+  },
+  "action_pair": {
+    "message": "配对",
+    "description": "Button: start pairing this browser with the desktop app by a code. Very short (it sits in a row of the popup)."
+  },
+  "action_pair_again": {
+    "message": "重新配对",
+    "description": "Button: pair this browser again, replacing its pairing. Short."
+  },
+  "action_pair_aria": {
+    "message": "使用配对码将此扩展程序与 AirNox Wallet 配对",
+    "description": "Screen-reader label of the Pair buttons in the popup."
+  },
+  "action_close": {
+    "message": "关闭",
+    "description": "Button that closes the pairing window."
+  },
+  "action_save": {
+    "message": "保存",
+    "description": "Button that saves the manual port. 'settings_hint_manual' names it: keep the two the same word."
+  },
+  "action_copy": {
+    "message": "复制",
+    "description": "Small button that copies the instance id. Very short."
+  },
+  "action_copied": {
+    "message": "已复制",
+    "description": "The Copy button's text for a moment after the copy. Very short."
+  },
+  "version_update_extension": {
+    "message": "请更新扩展程序",
+    "description": "Popup banner title when this extension is older than the desktop app's protocol."
+  },
+  "version_update_desktop": {
+    "message": "请更新桌面应用",
+    "description": "Popup banner title when the desktop app is older than this extension's protocol."
+  },
+  "version_detail": {
+    "message": "电脑端协议版本为 $DESKTOP$；此扩展程序为 $EXTENSION$。",
+    "description": "Popup banner text under an update title: the two protocol versions.",
+    "placeholders": {
+      "desktop": {
+        "content": "$1",
+        "example": "2.2.1"
+      },
+      "extension": {
+        "content": "$2",
+        "example": "2.3.1"
+      }
+    }
+  },
+  "holder_title": {
+    "message": "另一个 web3 钱包正在控制此页面",
+    "description": "Popup banner title when another wallet extension holds the page's provider objects."
+  },
+  "holder_detail": {
+    "message": "此标签页上的 $NETWORKS$ dApp 会连接到该钱包，而不是 AirNox。",
+    "description": "Popup banner text under 'Another web3 wallet controls this page'. The networks are joined by the browser's list rules, e.g. 'TRON and TON'.",
+    "placeholders": {
+      "networks": {
+        "content": "$1",
+        "example": "TRON and TON"
+      }
+    }
+  },
+  "holder_detail_listed": {
+    "message": "此标签页上的 $NETWORKS$ dApp 会连接到该钱包，而不是 AirNox。如果 dApp 提供钱包列表，仍可连接到 AirNox。",
+    "description": "The same banner text when Ethereum is among the networks: an Ethereum dApp that lists every wallet (EIP-6963) still offers AirNox.",
+    "placeholders": {
+      "networks": {
+        "content": "$1",
+        "example": "Ethereum and TRON"
+      }
+    }
+  },
+  "theme_auto": {
+    "message": "主题：跟随系统",
+    "description": "Tooltip and screen-reader label of the theme button when the popup follows the system's light or dark mode."
+  },
+  "theme_light": {
+    "message": "主题：浅色",
+    "description": "Tooltip of the theme button when the light theme is chosen."
+  },
+  "theme_dark": {
+    "message": "主题：深色",
+    "description": "Tooltip of the theme button when the dark theme is chosen."
+  },
+  "row_instance": {
+    "message": "实例",
+    "description": "Popup row label: this extension's instance id (the handle the desktop app pairs with). One word if possible."
+  },
+  "row_instance_copy_aria": {
+    "message": "复制完整实例 ID",
+    "description": "Screen-reader label of the Copy button in the Instance row."
+  },
+  "row_port": {
+    "message": "端口",
+    "description": "Popup row label: the loopback port the desktop app answered on. One word."
+  },
+  "row_port_warn": {
+    "message": "端口错误是无法连接的常见原因",
+    "description": "Tooltip of the warning sign beside the port when the desktop app does not answer."
+  },
+  "row_pairing": {
+    "message": "配对",
+    "description": "Popup row label: whether this browser is paired with the desktop app. One word if possible."
+  },
+  "pairing_state_unpaired": {
+    "message": "未配对",
+    "description": "Value in the Pairing row when this browser holds no pairing key. Short."
+  },
+  "pairing_state_paired": {
+    "message": "已配对",
+    "description": "Value in the Pairing row when this browser holds a pairing key. Short."
+  },
+  "settings_aria": {
+    "message": "传输设置",
+    "description": "Screen-reader label of the popup's connection settings section."
+  },
+  "settings_mode": {
+    "message": "传输模式",
+    "description": "Popup setting label: how the extension finds the desktop app (Auto or Manual port)."
+  },
+  "settings_mode_auto": {
+    "message": "自动",
+    "description": "Value of the transport mode button: the extension finds the desktop app on a preset port. Very short."
+  },
+  "settings_mode_manual": {
+    "message": "手动",
+    "description": "Value of the transport mode button: the person sets the port. Very short."
+  },
+  "settings_mode_aria": {
+    "message": "传输模式：$MODE$。点击切换。",
+    "description": "Screen-reader label of the transport mode button.",
+    "placeholders": {
+      "mode": {
+        "content": "$1",
+        "example": "Auto"
+      }
+    }
+  },
+  "settings_manual_port": {
+    "message": "手动端口",
+    "description": "Popup setting label of the manual port field."
+  },
+  "settings_manual_port_aria": {
+    "message": "手动本地回环端口",
+    "description": "Screen-reader label of the manual port field."
+  },
+  "settings_hint_manual": {
+    "message": "请填写电脑的手动端口，然后点击“保存”。",
+    "description": "Hint after switching to Manual. 'Save' is the button's label (action_save): use the same word."
+  },
+  "settings_hint_auto": {
+    "message": "自动：扩展程序在预设的本地回环端口上查找电脑。",
+    "description": "Hint after switching to Auto. 'Auto' is the mode button's label (settings_mode_auto)."
+  },
+  "settings_hint_bad_port": {
+    "message": "请输入非特权端口（1025–65535）。",
+    "description": "Hint when the typed port is not a number from 1025 to 65535."
+  },
+  "settings_hint_port_set": {
+    "message": "手动端口已设为 $PORT$。",
+    "description": "Hint after a manual port is saved.",
+    "placeholders": {
+      "port": {
+        "content": "$1",
+        "example": "8114"
+      }
+    }
+  },
+  "pairing_window_title": {
+    "message": "将 AirNox 与 AirNox Wallet 配对",
+    "description": "Title of the pairing window (its title bar). AirNox is this extension, AirNox Wallet the desktop app."
+  },
+  "pairing_ready_title": {
+    "message": "将此浏览器与 AirNox Wallet 配对",
+    "description": "Pairing window title before the person presses Pair."
+  },
+  "pairing_ready_detail": {
+    "message": "点击“配对”，AirNox Wallet 桌面应用会显示配对码，请在此处输入。",
+    "description": "Pairing window text before the person presses Pair. 'Pair' is the button's label (action_pair)."
+  },
+  "pairing_ready_detail_origin": {
+    "message": "$ORIGIN$ 请求连接，但此浏览器尚未与 AirNox Wallet 配对。点击“配对”，桌面应用会显示配对码，请在此处输入。",
+    "description": "The same text when a site's connect opened the pairing window. The site's origin is shown whole.",
+    "placeholders": {
+      "origin": {
+        "content": "$1",
+        "example": "https://app.example"
+      }
+    }
+  },
+  "pairing_starting_title": {
+    "message": "正在向 AirNox Wallet 请求配对码…",
+    "description": "Pairing window title while the desktop app is asked to show a pairing code."
+  },
+  "pairing_starting_detail": {
+    "message": "如果钱包已锁定，请先解锁：打开后即会显示配对码。",
+    "description": "Pairing window text while waiting for the desktop app's code."
+  },
+  "pairing_enter_title": {
+    "message": "输入 AirNox Wallet 中显示的配对码",
+    "description": "Pairing window title while the code field is shown."
+  },
+  "pairing_enter_detail": {
+    "message": "桌面应用会显示一个 16 位配对码。请仅在此处、即此 AirNox 窗口中输入。",
+    "description": "Pairing window text under the code field's title. Security: the person must type the code only in this window, nowhere else."
+  },
+  "pairing_checking_title": {
+    "message": "正在核对配对码…",
+    "description": "Pairing window title while the typed code is checked."
+  },
+  "pairing_paired_title": {
+    "message": "已与 AirNox Wallet 配对",
+    "description": "Pairing window title once pairing succeeded."
+  },
+  "pairing_paired_detail": {
+    "message": "您可以关闭此窗口。",
+    "description": "Pairing window text once pairing succeeded."
+  },
+  "pairing_code_aria": {
+    "message": "AirNox Wallet 中显示的配对码",
+    "description": "Screen-reader label of the code field."
+  },
+  "pairing_bad_code_character": {
+    "message": "配对码仅包含数字和字母。请与桌面应用核对。",
+    "description": "Pairing window text when the typed code holds a character that is neither a digit nor a letter."
+  },
+  "pairing_bad_code_length": {
+    "message": "配对码共有 16 个字符。请与桌面应用核对。",
+    "description": "Pairing window text when the typed code is not 16 characters long."
+  },
+  "pairing_bad_code_check": {
+    "message": "这不是显示的配对码：有字符输错或两个字符颠倒。请与桌面应用核对。",
+    "description": "Pairing window text when the typed code fails its check character (a typo)."
+  },
+  "pairing_failed_said": {
+    "message": "$SAID$ $DETAIL$",
+    "description": "How a failure's text joins what the desktop app said (in its own words, untranslated) with the extension's own advice. Keep both placeholders; change only the order or the separator your language needs.",
+    "placeholders": {
+      "said": {
+        "content": "$1",
+        "example": "The code did not match."
+      },
+      "detail": {
+        "content": "$2",
+        "example": "Try again for a new code."
+      }
+    }
+  },
+  "pairing_failed_unreachable_title": {
+    "message": "无法连接到 AirNox Wallet",
+    "description": "Pairing failure title: no desktop app answered."
+  },
+  "pairing_failed_unreachable_detail": {
+    "message": "请启动桌面应用并在扩展程序弹窗中检查端口，然后重试。",
+    "description": "Pairing failure text under 'Cannot reach AirNox Wallet'."
+  },
+  "pairing_failed_busy_title": {
+    "message": "AirNox Wallet 已打开一个对话框",
+    "description": "Pairing failure title: the desktop app already shows a dialog (often this browser's first attempt)."
+  },
+  "pairing_failed_busy_detail": {
+    "message": "它可能位于此浏览器窗口后面。请在 AirNox Wallet 中完成或取消该操作，然后重试。",
+    "description": "Pairing failure text under 'AirNox Wallet is already showing a prompt'."
+  },
+  "pairing_failed_cooldown_title": {
+    "message": "AirNox Wallet 刚刚拒绝了一次配对",
+    "description": "Pairing failure title: the desktop app makes the next attempt wait after a refused one."
+  },
+  "pairing_failed_cooldown_detail": {
+    "message": "请等待几秒后重试。",
+    "description": "Pairing failure text under 'AirNox Wallet just refused a pairing'."
+  },
+  "pairing_failed_locked_title": {
+    "message": "AirNox Wallet 已锁定",
+    "description": "Pairing failure title: the desktop app is locked."
+  },
+  "pairing_failed_locked_detail": {
+    "message": "请解锁桌面应用，然后重试。未建立配对。",
+    "description": "Pairing failure text under 'AirNox Wallet is locked'."
+  },
+  "pairing_failed_unlock_skipped_title": {
+    "message": "已跳过解锁",
+    "description": "Pairing failure title: the person closed the desktop app's unlock dialog."
+  },
+  "pairing_failed_unlock_skipped_detail": {
+    "message": "解锁 AirNox Wallet 后才会显示配对码。请重试以解锁。",
+    "description": "Pairing failure text under 'The unlock was skipped'."
+  },
+  "pairing_failed_unsupported_title": {
+    "message": "此 AirNox Wallet 不支持通过配对码配对",
+    "description": "Pairing failure title: the desktop app is too old for pairing by code."
+  },
+  "pairing_failed_unsupported_detail": {
+    "message": "请更新桌面应用，然后重试。",
+    "description": "Pairing failure text under 'This AirNox Wallet cannot pair by code'."
+  },
+  "pairing_failed_incompatible_title": {
+    "message": "AirNox Wallet 与扩展程序不匹配",
+    "description": "Pairing failure title: incompatible protocol versions."
+  },
+  "pairing_failed_incompatible_detail": {
+    "message": "请更新版本较旧的一方，然后重试。",
+    "description": "Pairing failure text under 'AirNox Wallet and the extension do not match'."
+  },
+  "pairing_failed_refused_title": {
+    "message": "AirNox Wallet 拒绝了该配对码",
+    "description": "Pairing failure title: the desktop app refused the typed code."
+  },
+  "pairing_failed_refused_detail": {
+    "message": "请重试以获取新的配对码。",
+    "description": "Pairing failure text under 'AirNox Wallet refused the code'."
+  },
+  "pairing_failed_malformed_title": {
+    "message": "AirNox Wallet 拒绝了该请求",
+    "description": "Pairing failure title: the desktop app could not read the extension's request."
+  },
+  "pairing_failed_malformed_detail": {
+    "message": "请重试。如果持续失败，请更新扩展程序。",
+    "description": "Pairing failure text under 'AirNox Wallet refused the request'."
+  },
+  "pairing_failed_desktop_error_title": {
+    "message": "AirNox Wallet 无法完成配对",
+    "description": "Pairing failure title: an error inside the desktop app."
+  },
+  "pairing_failed_desktop_error_detail": {
+    "message": "请重试。",
+    "description": "Pairing failure text under 'AirNox Wallet could not pair'."
+  },
+  "pairing_failed_bad_answer_title": {
+    "message": "响应并非来自 AirNox Wallet",
+    "description": "Pairing failure title: what answered on the port did not speak like the desktop app."
+  },
+  "pairing_failed_bad_answer_detail": {
+    "message": "未建立配对。如果桌面应用正在运行，可能有其他程序正在监听其端口。",
+    "description": "Pairing failure text under 'The answer was not AirNox Wallet’s'."
+  },
+  "pairing_failed_interception_title": {
+    "message": "响应未能证明其知晓配对码",
+    "description": "Pairing failure title. Security: what answered did not know the code, so another program may be posing as the desktop app. Not a typo message."
+  },
+  "pairing_failed_interception_detail": {
+    "message": "未建立配对。响应方在不知晓配对码的情况下接收了它：可能有其他程序试图冒充 AirNox Wallet。请检查桌面应用，然后重试。",
+    "description": "Pairing failure text under 'The answer did not prove the code'. Security warning: keep its strength; never soften it into a typo."
+  },
+  "pairing_failed_connection_changed_title": {
+    "message": "与 AirNox Wallet 的连接已变更",
+    "description": "Pairing failure title: the connection to the desktop app was replaced during pairing."
+  },
+  "pairing_failed_connection_changed_detail": {
+    "message": "未建立配对。请重试。",
+    "description": "Pairing failure text under 'The connection to AirNox Wallet changed'."
+  },
+  "pairing_failed_not_saved_title": {
+    "message": "无法保存配对信息",
+    "description": "Pairing failure title: the browser refused to store the pairing key."
+  },
+  "pairing_failed_not_saved_detail": {
+    "message": "浏览器拒绝存储密钥。请重试并使用新的配对码配对。",
+    "description": "Pairing failure text under 'The pairing could not be kept'."
+  },
+  "pairing_failed_no_attempt_title": {
+    "message": "当前没有正在进行的配对",
+    "description": "Pairing failure title: a code was submitted with no attempt open."
+  },
+  "pairing_failed_no_attempt_detail": {
+    "message": "请重试以向 AirNox Wallet 请求配对码。",
+    "description": "Pairing failure text under 'No pairing is in progress'."
+  }
+}

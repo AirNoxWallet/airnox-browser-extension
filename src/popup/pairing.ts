@@ -10,6 +10,7 @@
 // attempt is spent.
 
 import browser from 'webextension-polyfill';
+import { localizePage } from '../i18n/dom';
 import {
   PAIRED_MESSAGE,
   PAIR_RELAY_MESSAGE,
@@ -97,6 +98,7 @@ async function applyTheme(): Promise<void> {
 }
 
 function main(): void {
+  localizePage(document);
   void applyTheme();
   el('pairForm').addEventListener('submit', (ev) => {
     ev.preventDefault();

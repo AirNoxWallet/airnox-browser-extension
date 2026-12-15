@@ -1,0 +1,502 @@
+{
+  "locale_tag": {
+    "message": "ko",
+    "description": "Not a text: the BCP 47 tag of this translation (the page's lang, its direction and how lists are joined). Set by the tooling, never translated."
+  },
+  "ext_description": {
+    "message": "web3 사이트를 AirNox Wallet 데스크톱 앱에 연결합니다. 앱이 키를 안전하게 보관하며 모든 요청의 승인을 확인합니다.",
+    "description": "The store summary and the description on the browser's extensions page. At most 132 characters (the Chrome Web Store refuses a longer one)."
+  },
+  "badge_offline": {
+    "message": "AirNox — 데스크톱 앱이 실행 중이 아닙니다",
+    "description": "Tooltip of the toolbar icon on a site that uses web3, when the desktop app does not answer. Starts with the extension's name, AirNox."
+  },
+  "badge_update": {
+    "message": "AirNox — 업데이트가 필요합니다",
+    "description": "Toolbar tooltip when the extension and the desktop app speak incompatible protocol versions."
+  },
+  "badge_not_paired": {
+    "message": "AirNox — 이 브라우저는 페어링되지 않았습니다",
+    "description": "Toolbar tooltip when the desktop app answers but holds no pairing for this browser."
+  },
+  "badge_ready": {
+    "message": "AirNox — 서명 준비 완료",
+    "description": "Toolbar tooltip when the desktop app is connected and unlocked."
+  },
+  "badge_locked": {
+    "message": "AirNox — 지갑이 잠겨 있습니다",
+    "description": "Toolbar tooltip when the desktop app is connected but locked."
+  },
+  "status_checking": {
+    "message": "확인 중…",
+    "description": "Popup status title while the extension asks the desktop app for its state. Short."
+  },
+  "status_contacting": {
+    "message": "AirNox Wallet 데스크톱 앱에 연결하는 중입니다.",
+    "description": "Popup status line under 'Checking…' when the popup has just opened."
+  },
+  "status_unconfirmed_title": {
+    "message": "AirNox Wallet에서 이 브라우저를 확인하지 못했습니다",
+    "description": "Popup card title: a desktop app answered, but the proof of this browser's pairing failed (another profile is open, or it no longer holds the pairing)."
+  },
+  "status_unconfirmed_detail": {
+    "message": "이 브라우저와 페어링한 프로필을 연 뒤 다시 시도하거나, 다시 페어링하세요.",
+    "description": "Popup card text under 'AirNox Wallet could not confirm this browser'. 'Profile' is a profile of the desktop app."
+  },
+  "status_offline_title": {
+    "message": "AirNox Wallet에 연결되지 않았습니다",
+    "description": "Popup card title when no desktop app answers on this computer."
+  },
+  "status_offline_detail": {
+    "message": "이 컴퓨터에서 AirNox Wallet을 실행한 뒤 다시 시도하세요.",
+    "description": "Popup card text under 'AirNox Wallet is not connected'."
+  },
+  "status_unrecognised_title": {
+    "message": "AirNox Wallet에서 이 브라우저를 인식하지 못합니다",
+    "description": "Popup card title: this browser keeps a pairing, but the profile open in the desktop app does not hold it."
+  },
+  "status_unrecognised_detail": {
+    "message": "다른 프로필이 열려 있다면 이 브라우저와 페어링한 프로필을 여세요. 그렇지 않으면 다시 페어링하세요.",
+    "description": "Popup card text under 'AirNox Wallet does not recognise this browser'."
+  },
+  "status_unpaired_title": {
+    "message": "이 브라우저는 페어링되지 않았습니다",
+    "description": "Popup card title when the desktop app holds no pairing for this browser."
+  },
+  "status_unpaired_detail": {
+    "message": "사이트를 연결하려면 AirNox Wallet과 페어링하세요. 데스크톱 앱에 표시되는 코드를 입력합니다.",
+    "description": "Popup card text under 'This browser is not paired'. 'The code' is the pairing code the desktop app shows and the person types in the pairing window."
+  },
+  "status_switch_title": {
+    "message": "AirNox Wallet으로 전환하세요",
+    "description": "Popup card title when a site's request waits for the person in the desktop app's own window."
+  },
+  "notice_connect": {
+    "message": "AirNox Wallet에서 $ORIGIN$에 연결할 지갑을 선택하세요.",
+    "description": "Popup card text under 'Switch to AirNox Wallet' for a site that asks to connect. The site's origin is shown whole.",
+    "placeholders": {
+      "origin": {
+        "content": "$1",
+        "example": "https://app.example"
+      }
+    }
+  },
+  "notice_sign": {
+    "message": "AirNox Wallet에서 $ORIGIN$의 요청을 검토하고 승인하세요.",
+    "description": "Popup card text under 'Switch to AirNox Wallet' for a site that asks to sign or send.",
+    "placeholders": {
+      "origin": {
+        "content": "$1",
+        "example": "https://app.example"
+      }
+    }
+  },
+  "notice_review": {
+    "message": "AirNox Wallet에서 $ORIGIN$의 요청을 검토하세요.",
+    "description": "Popup card text under 'Switch to AirNox Wallet' for a site that asks to add a network or watch a token.",
+    "placeholders": {
+      "origin": {
+        "content": "$1",
+        "example": "https://app.example"
+      }
+    }
+  },
+  "status_ready_title": {
+    "message": "서명 준비 완료",
+    "description": "Popup status title when the desktop app is connected and unlocked. Short."
+  },
+  "status_ready_detail": {
+    "message": "AirNox Wallet 데스크톱 앱이 연결되었고 잠금 해제되었습니다.",
+    "description": "Popup status line under 'Ready to sign'."
+  },
+  "status_locked_title": {
+    "message": "지갑 잠김",
+    "description": "Popup status title when the desktop app is connected but locked. Short."
+  },
+  "status_locked_detail": {
+    "message": "요청을 승인하려면 컴퓨터에서 AirNox Wallet의 잠금을 해제하세요.",
+    "description": "Popup status line under 'Wallet locked'."
+  },
+  "action_try_again": {
+    "message": "다시 시도",
+    "description": "Button: ask the desktop app again (popup cards and the pairing window). Short."
+  },
+  "action_retry": {
+    "message": "재시도",
+    "description": "Small button beside 'Wallet locked': check the desktop app again. Very short."
+  },
+  "action_retry_aria": {
+    "message": "AirNox Wallet 데스크톱 앱 연결 다시 시도",
+    "description": "Screen-reader label of the Retry / Try again button."
+  },
+  "action_pair": {
+    "message": "페어링",
+    "description": "Button: start pairing this browser with the desktop app by a code. Very short (it sits in a row of the popup)."
+  },
+  "action_pair_again": {
+    "message": "다시 페어링",
+    "description": "Button: pair this browser again, replacing its pairing. Short."
+  },
+  "action_pair_aria": {
+    "message": "코드로 이 확장 프로그램을 AirNox Wallet과 페어링",
+    "description": "Screen-reader label of the Pair buttons in the popup."
+  },
+  "action_close": {
+    "message": "닫기",
+    "description": "Button that closes the pairing window."
+  },
+  "action_save": {
+    "message": "저장",
+    "description": "Button that saves the manual port. 'settings_hint_manual' names it: keep the two the same word."
+  },
+  "action_copy": {
+    "message": "복사",
+    "description": "Small button that copies the instance id. Very short."
+  },
+  "action_copied": {
+    "message": "복사됨",
+    "description": "The Copy button's text for a moment after the copy. Very short."
+  },
+  "version_update_extension": {
+    "message": "확장 프로그램을 업데이트하세요",
+    "description": "Popup banner title when this extension is older than the desktop app's protocol."
+  },
+  "version_update_desktop": {
+    "message": "데스크톱 앱을 업데이트하세요",
+    "description": "Popup banner title when the desktop app is older than this extension's protocol."
+  },
+  "version_detail": {
+    "message": "컴퓨터는 $DESKTOP$, 이 확장 프로그램은 $EXTENSION$ 버전을 사용합니다.",
+    "description": "Popup banner text under an update title: the two protocol versions.",
+    "placeholders": {
+      "desktop": {
+        "content": "$1",
+        "example": "2.2.1"
+      },
+      "extension": {
+        "content": "$2",
+        "example": "2.3.1"
+      }
+    }
+  },
+  "holder_title": {
+    "message": "다른 web3 지갑이 이 페이지를 제어하고 있습니다",
+    "description": "Popup banner title when another wallet extension holds the page's provider objects."
+  },
+  "holder_detail": {
+    "message": "이 탭의 $NETWORKS$ dApp은 AirNox가 아니라 해당 지갑에 연결됩니다.",
+    "description": "Popup banner text under 'Another web3 wallet controls this page'. The networks are joined by the browser's list rules, e.g. 'TRON and TON'.",
+    "placeholders": {
+      "networks": {
+        "content": "$1",
+        "example": "TRON and TON"
+      }
+    }
+  },
+  "holder_detail_listed": {
+    "message": "이 탭의 $NETWORKS$ dApp은 AirNox가 아니라 해당 지갑에 연결됩니다. 지갑 목록을 제공하는 dApp에서는 여전히 AirNox에 연결할 수 있습니다.",
+    "description": "The same banner text when Ethereum is among the networks: an Ethereum dApp that lists every wallet (EIP-6963) still offers AirNox.",
+    "placeholders": {
+      "networks": {
+        "content": "$1",
+        "example": "Ethereum and TRON"
+      }
+    }
+  },
+  "theme_auto": {
+    "message": "테마: 시스템 설정",
+    "description": "Tooltip and screen-reader label of the theme button when the popup follows the system's light or dark mode."
+  },
+  "theme_light": {
+    "message": "테마: 라이트",
+    "description": "Tooltip of the theme button when the light theme is chosen."
+  },
+  "theme_dark": {
+    "message": "테마: 다크",
+    "description": "Tooltip of the theme button when the dark theme is chosen."
+  },
+  "row_instance": {
+    "message": "인스턴스",
+    "description": "Popup row label: this extension's instance id (the handle the desktop app pairs with). One word if possible."
+  },
+  "row_instance_copy_aria": {
+    "message": "전체 인스턴스 ID 복사",
+    "description": "Screen-reader label of the Copy button in the Instance row."
+  },
+  "row_port": {
+    "message": "포트",
+    "description": "Popup row label: the loopback port the desktop app answered on. One word."
+  },
+  "row_port_warn": {
+    "message": "잘못된 포트는 연결 실패의 흔한 원인입니다",
+    "description": "Tooltip of the warning sign beside the port when the desktop app does not answer."
+  },
+  "row_pairing": {
+    "message": "페어링",
+    "description": "Popup row label: whether this browser is paired with the desktop app. One word if possible."
+  },
+  "pairing_state_unpaired": {
+    "message": "페어링 안 됨",
+    "description": "Value in the Pairing row when this browser holds no pairing key. Short."
+  },
+  "pairing_state_paired": {
+    "message": "페어링됨",
+    "description": "Value in the Pairing row when this browser holds a pairing key. Short."
+  },
+  "settings_aria": {
+    "message": "전송 설정",
+    "description": "Screen-reader label of the popup's connection settings section."
+  },
+  "settings_mode": {
+    "message": "전송 모드",
+    "description": "Popup setting label: how the extension finds the desktop app (Auto or Manual port)."
+  },
+  "settings_mode_auto": {
+    "message": "자동",
+    "description": "Value of the transport mode button: the extension finds the desktop app on a preset port. Very short."
+  },
+  "settings_mode_manual": {
+    "message": "수동",
+    "description": "Value of the transport mode button: the person sets the port. Very short."
+  },
+  "settings_mode_aria": {
+    "message": "전송 모드: $MODE$. 전환하려면 클릭하세요.",
+    "description": "Screen-reader label of the transport mode button.",
+    "placeholders": {
+      "mode": {
+        "content": "$1",
+        "example": "Auto"
+      }
+    }
+  },
+  "settings_manual_port": {
+    "message": "수동 포트",
+    "description": "Popup setting label of the manual port field."
+  },
+  "settings_manual_port_aria": {
+    "message": "수동 루프백 포트",
+    "description": "Screen-reader label of the manual port field."
+  },
+  "settings_hint_manual": {
+    "message": "컴퓨터의 수동 포트를 입력한 뒤 저장을 누르세요.",
+    "description": "Hint after switching to Manual. 'Save' is the button's label (action_save): use the same word."
+  },
+  "settings_hint_auto": {
+    "message": "자동: 확장 프로그램이 미리 지정된 루프백 포트에서 컴퓨터를 찾습니다.",
+    "description": "Hint after switching to Auto. 'Auto' is the mode button's label (settings_mode_auto)."
+  },
+  "settings_hint_bad_port": {
+    "message": "비특권 포트(1025–65535)를 입력하세요.",
+    "description": "Hint when the typed port is not a number from 1025 to 65535."
+  },
+  "settings_hint_port_set": {
+    "message": "수동 포트가 $PORT$(으)로 설정되었습니다.",
+    "description": "Hint after a manual port is saved.",
+    "placeholders": {
+      "port": {
+        "content": "$1",
+        "example": "8114"
+      }
+    }
+  },
+  "pairing_window_title": {
+    "message": "AirNox를 AirNox Wallet과 페어링",
+    "description": "Title of the pairing window (its title bar). AirNox is this extension, AirNox Wallet the desktop app."
+  },
+  "pairing_ready_title": {
+    "message": "이 브라우저를 AirNox Wallet과 페어링",
+    "description": "Pairing window title before the person presses Pair."
+  },
+  "pairing_ready_detail": {
+    "message": "페어링을 누르면 AirNox Wallet 데스크톱 앱에 여기에 입력할 코드가 표시됩니다.",
+    "description": "Pairing window text before the person presses Pair. 'Pair' is the button's label (action_pair)."
+  },
+  "pairing_ready_detail_origin": {
+    "message": "$ORIGIN$에서 연결을 요청했지만 이 브라우저는 AirNox Wallet과 페어링되지 않았습니다. 페어링을 누르면 데스크톱 앱에 여기에 입력할 코드가 표시됩니다.",
+    "description": "The same text when a site's connect opened the pairing window. The site's origin is shown whole.",
+    "placeholders": {
+      "origin": {
+        "content": "$1",
+        "example": "https://app.example"
+      }
+    }
+  },
+  "pairing_starting_title": {
+    "message": "AirNox Wallet에 코드를 요청하는 중…",
+    "description": "Pairing window title while the desktop app is asked to show a pairing code."
+  },
+  "pairing_starting_detail": {
+    "message": "지갑이 잠겨 있다면 먼저 잠금을 해제하세요. 열리면 코드가 표시됩니다.",
+    "description": "Pairing window text while waiting for the desktop app's code."
+  },
+  "pairing_enter_title": {
+    "message": "AirNox Wallet에 표시된 코드를 입력하세요",
+    "description": "Pairing window title while the code field is shown."
+  },
+  "pairing_enter_detail": {
+    "message": "데스크톱 앱에 16자리 코드가 표시됩니다. 다른 곳이 아닌 바로 이 AirNox 창에만 입력하세요.",
+    "description": "Pairing window text under the code field's title. Security: the person must type the code only in this window, nowhere else."
+  },
+  "pairing_checking_title": {
+    "message": "코드 확인 중…",
+    "description": "Pairing window title while the typed code is checked."
+  },
+  "pairing_paired_title": {
+    "message": "AirNox Wallet과 페어링됨",
+    "description": "Pairing window title once pairing succeeded."
+  },
+  "pairing_paired_detail": {
+    "message": "이 창을 닫으셔도 됩니다.",
+    "description": "Pairing window text once pairing succeeded."
+  },
+  "pairing_code_aria": {
+    "message": "AirNox Wallet에 표시된 페어링 코드",
+    "description": "Screen-reader label of the code field."
+  },
+  "pairing_bad_code_character": {
+    "message": "코드는 숫자와 영문자만 포함합니다. 데스크톱 앱과 대조해 보세요.",
+    "description": "Pairing window text when the typed code holds a character that is neither a digit nor a letter."
+  },
+  "pairing_bad_code_length": {
+    "message": "코드는 16자리입니다. 데스크톱 앱과 대조해 보세요.",
+    "description": "Pairing window text when the typed code is not 16 characters long."
+  },
+  "pairing_bad_code_check": {
+    "message": "표시된 코드가 아닙니다. 한 글자가 잘못되었거나 두 글자의 순서가 바뀌었습니다. 데스크톱 앱과 대조해 보세요.",
+    "description": "Pairing window text when the typed code fails its check character (a typo)."
+  },
+  "pairing_failed_said": {
+    "message": "$SAID$ $DETAIL$",
+    "description": "How a failure's text joins what the desktop app said (in its own words, untranslated) with the extension's own advice. Keep both placeholders; change only the order or the separator your language needs.",
+    "placeholders": {
+      "said": {
+        "content": "$1",
+        "example": "The code did not match."
+      },
+      "detail": {
+        "content": "$2",
+        "example": "Try again for a new code."
+      }
+    }
+  },
+  "pairing_failed_unreachable_title": {
+    "message": "AirNox Wallet에 연결할 수 없습니다",
+    "description": "Pairing failure title: no desktop app answered."
+  },
+  "pairing_failed_unreachable_detail": {
+    "message": "데스크톱 앱을 실행하고 확장 프로그램 팝업에서 포트를 확인한 뒤 다시 시도하세요.",
+    "description": "Pairing failure text under 'Cannot reach AirNox Wallet'."
+  },
+  "pairing_failed_busy_title": {
+    "message": "AirNox Wallet에 이미 대화 상자가 열려 있습니다",
+    "description": "Pairing failure title: the desktop app already shows a dialog (often this browser's first attempt)."
+  },
+  "pairing_failed_busy_detail": {
+    "message": "이 브라우저 창 뒤에 가려져 있을 수 있습니다. AirNox Wallet에서 완료하거나 취소한 뒤 다시 시도하세요.",
+    "description": "Pairing failure text under 'AirNox Wallet is already showing a prompt'."
+  },
+  "pairing_failed_cooldown_title": {
+    "message": "AirNox Wallet이 방금 페어링을 거부했습니다",
+    "description": "Pairing failure title: the desktop app makes the next attempt wait after a refused one."
+  },
+  "pairing_failed_cooldown_detail": {
+    "message": "몇 초 기다린 뒤 다시 시도하세요.",
+    "description": "Pairing failure text under 'AirNox Wallet just refused a pairing'."
+  },
+  "pairing_failed_locked_title": {
+    "message": "AirNox Wallet이 잠겨 있습니다",
+    "description": "Pairing failure title: the desktop app is locked."
+  },
+  "pairing_failed_locked_detail": {
+    "message": "데스크톱 앱의 잠금을 해제한 뒤 다시 시도하세요. 아무것도 페어링되지 않았습니다.",
+    "description": "Pairing failure text under 'AirNox Wallet is locked'."
+  },
+  "pairing_failed_unlock_skipped_title": {
+    "message": "잠금 해제를 건너뛰었습니다",
+    "description": "Pairing failure title: the person closed the desktop app's unlock dialog."
+  },
+  "pairing_failed_unlock_skipped_detail": {
+    "message": "AirNox Wallet의 잠금을 해제해야 코드가 표시됩니다. 다시 시도하여 잠금을 해제하세요.",
+    "description": "Pairing failure text under 'The unlock was skipped'."
+  },
+  "pairing_failed_unsupported_title": {
+    "message": "이 AirNox Wallet은 코드 페어링을 지원하지 않습니다",
+    "description": "Pairing failure title: the desktop app is too old for pairing by code."
+  },
+  "pairing_failed_unsupported_detail": {
+    "message": "데스크톱 앱을 업데이트한 뒤 다시 시도하세요.",
+    "description": "Pairing failure text under 'This AirNox Wallet cannot pair by code'."
+  },
+  "pairing_failed_incompatible_title": {
+    "message": "AirNox Wallet과 확장 프로그램의 버전이 맞지 않습니다",
+    "description": "Pairing failure title: incompatible protocol versions."
+  },
+  "pairing_failed_incompatible_detail": {
+    "message": "버전이 오래된 쪽을 업데이트한 뒤 다시 시도하세요.",
+    "description": "Pairing failure text under 'AirNox Wallet and the extension do not match'."
+  },
+  "pairing_failed_refused_title": {
+    "message": "AirNox Wallet이 코드를 거부했습니다",
+    "description": "Pairing failure title: the desktop app refused the typed code."
+  },
+  "pairing_failed_refused_detail": {
+    "message": "다시 시도하여 새 코드를 받으세요.",
+    "description": "Pairing failure text under 'AirNox Wallet refused the code'."
+  },
+  "pairing_failed_malformed_title": {
+    "message": "AirNox Wallet이 요청을 거부했습니다",
+    "description": "Pairing failure title: the desktop app could not read the extension's request."
+  },
+  "pairing_failed_malformed_detail": {
+    "message": "다시 시도하세요. 계속 실패하면 확장 프로그램을 업데이트하세요.",
+    "description": "Pairing failure text under 'AirNox Wallet refused the request'."
+  },
+  "pairing_failed_desktop_error_title": {
+    "message": "AirNox Wallet에서 페어링하지 못했습니다",
+    "description": "Pairing failure title: an error inside the desktop app."
+  },
+  "pairing_failed_desktop_error_detail": {
+    "message": "다시 시도하세요.",
+    "description": "Pairing failure text under 'AirNox Wallet could not pair'."
+  },
+  "pairing_failed_bad_answer_title": {
+    "message": "응답이 AirNox Wallet에서 온 것이 아닙니다",
+    "description": "Pairing failure title: what answered on the port did not speak like the desktop app."
+  },
+  "pairing_failed_bad_answer_detail": {
+    "message": "아무것도 페어링되지 않았습니다. 데스크톱 앱이 실행 중이라면 다른 프로그램이 해당 포트를 사용하고 있을 수 있습니다.",
+    "description": "Pairing failure text under 'The answer was not AirNox Wallet’s'."
+  },
+  "pairing_failed_interception_title": {
+    "message": "응답이 코드를 알고 있음을 증명하지 못했습니다",
+    "description": "Pairing failure title. Security: what answered did not know the code, so another program may be posing as the desktop app. Not a typo message."
+  },
+  "pairing_failed_interception_detail": {
+    "message": "아무것도 페어링되지 않았습니다. 응답한 대상이 코드를 모른 채 코드만 받아 갔습니다. 다른 프로그램이 AirNox Wallet을 사칭하려 할 수 있습니다. 데스크톱 앱을 확인한 뒤 다시 시도하세요.",
+    "description": "Pairing failure text under 'The answer did not prove the code'. Security warning: keep its strength; never soften it into a typo."
+  },
+  "pairing_failed_connection_changed_title": {
+    "message": "AirNox Wallet과의 연결이 변경되었습니다",
+    "description": "Pairing failure title: the connection to the desktop app was replaced during pairing."
+  },
+  "pairing_failed_connection_changed_detail": {
+    "message": "아무것도 페어링되지 않았습니다. 다시 시도하세요.",
+    "description": "Pairing failure text under 'The connection to AirNox Wallet changed'."
+  },
+  "pairing_failed_not_saved_title": {
+    "message": "페어링을 저장하지 못했습니다",
+    "description": "Pairing failure title: the browser refused to store the pairing key."
+  },
+  "pairing_failed_not_saved_detail": {
+    "message": "브라우저가 키 저장을 거부했습니다. 다시 시도하여 새 코드로 페어링하세요.",
+    "description": "Pairing failure text under 'The pairing could not be kept'."
+  },
+  "pairing_failed_no_attempt_title": {
+    "message": "진행 중인 페어링이 없습니다",
+    "description": "Pairing failure title: a code was submitted with no attempt open."
+  },
+  "pairing_failed_no_attempt_detail": {
+    "message": "다시 시도하여 AirNox Wallet에 코드를 요청하세요.",
+    "description": "Pairing failure text under 'No pairing is in progress'."
+  }
+}

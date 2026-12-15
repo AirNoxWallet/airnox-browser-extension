@@ -33,6 +33,8 @@
           type="button"
           aria-label="Theme: following system"
           title="Theme: following system"
+          data-i18n-aria-label="theme_auto"
+          data-i18n-title="theme_auto"
         >
           ◐
         </button>
@@ -47,8 +49,10 @@
       >
         <span class="dot" aria-hidden="true"></span>
         <div class="status-text">
-          <div class="label" id="statusLabel">Checking…</div>
-          <div class="sublabel" id="statusSub">
+          <div class="label" id="statusLabel" data-i18n="status_checking">
+            Checking…
+          </div>
+          <div class="sublabel" id="statusSub" data-i18n="status_contacting">
             Contacting the AirNox Wallet desktop app.
           </div>
         </div>
@@ -57,6 +61,8 @@
           id="retry"
           type="button"
           aria-label="Retry connection to AirNox Wallet desktop"
+          data-i18n-aria-label="action_retry_aria"
+          data-i18n="action_retry"
           hidden
         >
           Retry
@@ -93,19 +99,21 @@
 
       <ul class="rows">
         <li class="row">
-          <span class="row-key">Instance</span>
+          <span class="row-key" data-i18n="row_instance">Instance</span>
           <span class="row-val" id="iid" title="">—</span>
           <button
             class="copy"
             id="copyIid"
             type="button"
             aria-label="Copy the full instance id"
+            data-i18n-aria-label="row_instance_copy_aria"
+            data-i18n="action_copy"
           >
             Copy
           </button>
         </li>
         <li class="row">
-          <span class="row-key">Port</span>
+          <span class="row-key" data-i18n="row_port">Port</span>
           <span class="row-val" id="port">—</span>
           <!-- Decorative reinforcement of the offline state, which the status
                block already announces via its role="status" live region. -->
@@ -113,39 +121,48 @@
             class="row-warn"
             id="portWarn"
             title="A wrong port is a common cause of a missing connection"
+            data-i18n-title="row_port_warn"
             aria-hidden="true"
             hidden
             >⚠</span
           >
         </li>
         <li class="row">
-          <span class="row-key">Pairing</span>
+          <span class="row-key" data-i18n="row_pairing">Pairing</span>
           <span class="row-val" id="pairState">—</span>
           <button
             class="copy"
             id="pairOpen"
             type="button"
             aria-label="Pair this extension with AirNox Wallet by a code"
+            data-i18n-aria-label="action_pair_aria"
+            data-i18n="action_pair"
           >
             Pair
           </button>
         </li>
       </ul>
 
-      <section class="settings" aria-label="Transport settings">
+      <section
+        class="settings"
+        aria-label="Transport settings"
+        data-i18n-aria-label="settings_aria"
+      >
         <div class="setting">
-          <span class="row-key">Transport mode</span>
+          <span class="row-key" data-i18n="settings_mode">Transport mode</span>
           <button
             class="mode-btn"
             id="modeBtn"
             type="button"
-            aria-label="Transport mode: Auto. Click to switch."
+            data-i18n="settings_mode_auto"
           >
             Auto
           </button>
         </div>
         <div class="setting" id="manualPortRow" hidden>
-          <span class="row-key">Manual port</span>
+          <span class="row-key" data-i18n="settings_manual_port"
+            >Manual port</span
+          >
           <input
             class="port-input"
             id="manualPort"
@@ -154,8 +171,16 @@
             max="65535"
             inputmode="numeric"
             aria-label="Manual loopback port"
+            data-i18n-aria-label="settings_manual_port_aria"
           />
-          <button class="btn-save" id="savePort" type="button">Save</button>
+          <button
+            class="btn-save"
+            id="savePort"
+            type="button"
+            data-i18n="action_save"
+          >
+            Save
+          </button>
         </div>
         <p class="settings-hint" id="settingsHint" aria-live="polite"></p>
       </section>

@@ -12,6 +12,7 @@
 // badge.ts read the badge back as the answer to "did this tab ask for web3?"
 // after a service-worker eviction (see the note there before changing a text).
 
+import { t } from '../i18n/i18n';
 import type { WalletStatus } from '../protocol/envelope';
 
 const GREEN = '#16a34a';
@@ -23,6 +24,7 @@ const GREY = '#6b7280';
 const DOT = '●';
 const BANG = '!';
 
+// The extension's name, which no translation changes (manifest name).
 const NAME = 'AirNox';
 
 export interface BadgeFace {
@@ -41,13 +43,13 @@ export function badgeFace(
     return {
       text: DOT,
       color: GREY,
-      title: `${NAME} — desktop app is not running`,
+      title: t('badge_offline'),
     };
   }
   // A protocol-incompatible desktop is reachable but unusable — flag it
   // distinctly so the green "ready" dot never misleads while an update is due.
   if (incompatible) {
-    return { text: BANG, color: RED, title: `${NAME} — update required` };
+    return { text: BANG, color: RED, title: t('badge_update') };
   }
   // Reachable, but it holds no pairing for this browser (never paired, or the
   // desktop forgot it): no dApp request gets through until the person pairs, so
@@ -56,12 +58,12 @@ export function badgeFace(
     return {
       text: BANG,
       color: AMBER,
-      title: `${NAME} — this browser is not paired`,
+      title: t('badge_not_paired'),
     };
   }
   return status === 'unlocked'
-    ? { text: DOT, color: GREEN, title: `${NAME} — ready to sign` }
-    : { text: DOT, color: AMBER, title: `${NAME} — wallet is locked` };
+    ? { text: DOT, color: GREEN, title: t('badge_ready') }
+    : { text: DOT, color: AMBER, title: t('badge_locked') };
 }
 
 export function sameFace(a: BadgeFace, b: BadgeFace): boolean {

@@ -3,7 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Pair AirNox with AirNox Wallet</title>
+    <title data-i18n="pairing_window_title">
+      Pair AirNox with AirNox Wallet
+    </title>
     <!-- The popup's stylesheet: one look for every extension page. -->
     <link rel="stylesheet" href="popup.css" />
   </head>
@@ -30,7 +32,7 @@
       >
         <span class="dot" aria-hidden="true"></span>
         <div class="status-text">
-          <div class="label" id="pairTitle">
+          <div class="label" id="pairTitle" data-i18n="pairing_ready_title">
             Pair this browser with AirNox Wallet
           </div>
           <div class="sublabel" id="pairDetail"></div>
@@ -38,9 +40,14 @@
       </section>
 
       <form class="pair-form" id="pairForm" autocomplete="off" hidden>
+        <!-- The code is a protocol value in Crockford's base32: it reads left
+             to right and is upper-cased by ASCII rules in every interface
+             language (Turkish would show a typed i as İ). -->
         <input
           class="port-input code-input"
           id="pairCode"
+          lang="en"
+          dir="ltr"
           type="text"
           inputmode="text"
           maxlength="32"
@@ -49,16 +56,44 @@
           autocomplete="off"
           placeholder="XXXX-XXXX-XXXX-XXXX"
           aria-label="The pairing code shown in AirNox Wallet"
+          data-i18n-aria-label="pairing_code_aria"
         />
-        <button class="btn-save" id="pairSubmit" type="submit">Pair</button>
+        <button
+          class="btn-save"
+          id="pairSubmit"
+          type="submit"
+          data-i18n="action_pair"
+        >
+          Pair
+        </button>
       </form>
 
       <div class="pair-actions">
-        <button class="btn-save" id="pairStart" type="button">Pair</button>
-        <button class="btn-retry" id="pairAgain" type="button" hidden>
+        <button
+          class="btn-save"
+          id="pairStart"
+          type="button"
+          data-i18n="action_pair"
+        >
+          Pair
+        </button>
+        <button
+          class="btn-retry"
+          id="pairAgain"
+          type="button"
+          data-i18n="action_try_again"
+          hidden
+        >
           Try again
         </button>
-        <button class="mode-btn" id="pairClose" type="button">Close</button>
+        <button
+          class="mode-btn"
+          id="pairClose"
+          type="button"
+          data-i18n="action_close"
+        >
+          Close
+        </button>
       </div>
     </div>
 

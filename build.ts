@@ -1,4 +1,9 @@
 import { Builder } from './buildUtils';
+import {
+  SOURCE_LOCALE,
+  isTranslationLocale,
+  shipsInRelease,
+} from './src/i18n/locales';
 
 // What goes into each browser package. Exported so the tests build exactly
 // what a release ships.
@@ -26,6 +31,14 @@ export function addReleaseFiles(builder: Builder): Builder {
   builder.addStaticFile('src/popup/pairing.html');
 
   builder.addStaticDir('icons');
+
+  // The interface text (docs/plan_i18n.md): English and the reviewed
+  // translations; a --dev build carries the drafts too.
+  builder.addLocales(
+    '_locales',
+    shipsInRelease,
+    (locale) => locale === SOURCE_LOCALE || isTranslationLocale(locale)
+  );
 
   // The licence of this code and the notices of the third-party code bundled
   // into it travel inside every package.

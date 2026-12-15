@@ -1,0 +1,502 @@
+{
+  "locale_tag": {
+    "message": "hi",
+    "description": "Not a text: the BCP 47 tag of this translation (the page's lang, its direction and how lists are joined). Set by the tooling, never translated."
+  },
+  "ext_description": {
+    "message": "web3 साइटों को AirNox Wallet डेस्कटॉप ऐप से जोड़ता है, जो आपकी कुंजियां सुरक्षित रखता है और हर अनुरोध की स्वीकृति मांगता है।",
+    "description": "The store summary and the description on the browser's extensions page. At most 132 characters (the Chrome Web Store refuses a longer one)."
+  },
+  "badge_offline": {
+    "message": "AirNox — डेस्कटॉप ऐप नहीं चल रहा है",
+    "description": "Tooltip of the toolbar icon on a site that uses web3, when the desktop app does not answer. Starts with the extension's name, AirNox."
+  },
+  "badge_update": {
+    "message": "AirNox — अपडेट आवश्यक है",
+    "description": "Toolbar tooltip when the extension and the desktop app speak incompatible protocol versions."
+  },
+  "badge_not_paired": {
+    "message": "AirNox — यह ब्राउज़र पेयर नहीं है",
+    "description": "Toolbar tooltip when the desktop app answers but holds no pairing for this browser."
+  },
+  "badge_ready": {
+    "message": "AirNox — हस्ताक्षर के लिए तैयार",
+    "description": "Toolbar tooltip when the desktop app is connected and unlocked."
+  },
+  "badge_locked": {
+    "message": "AirNox — वॉलेट लॉक है",
+    "description": "Toolbar tooltip when the desktop app is connected but locked."
+  },
+  "status_checking": {
+    "message": "जांच हो रही है…",
+    "description": "Popup status title while the extension asks the desktop app for its state. Short."
+  },
+  "status_contacting": {
+    "message": "AirNox Wallet डेस्कटॉप ऐप से संपर्क किया जा रहा है।",
+    "description": "Popup status line under 'Checking…' when the popup has just opened."
+  },
+  "status_unconfirmed_title": {
+    "message": "AirNox Wallet इस ब्राउज़र की पुष्टि नहीं कर सका",
+    "description": "Popup card title: a desktop app answered, but the proof of this browser's pairing failed (another profile is open, or it no longer holds the pairing)."
+  },
+  "status_unconfirmed_detail": {
+    "message": "वह प्रोफ़ाइल खोलें जिससे आपने इस ब्राउज़र को पेयर किया था, फिर पुनः प्रयास करें या फिर से पेयर करें।",
+    "description": "Popup card text under 'AirNox Wallet could not confirm this browser'. 'Profile' is a profile of the desktop app."
+  },
+  "status_offline_title": {
+    "message": "AirNox Wallet कनेक्ट नहीं है",
+    "description": "Popup card title when no desktop app answers on this computer."
+  },
+  "status_offline_detail": {
+    "message": "इस कंप्यूटर पर AirNox Wallet शुरू करें, फिर पुनः प्रयास करें।",
+    "description": "Popup card text under 'AirNox Wallet is not connected'."
+  },
+  "status_unrecognised_title": {
+    "message": "AirNox Wallet इस ब्राउज़र को नहीं पहचानता",
+    "description": "Popup card title: this browser keeps a pairing, but the profile open in the desktop app does not hold it."
+  },
+  "status_unrecognised_detail": {
+    "message": "यदि कोई अन्य प्रोफ़ाइल खुली है, तो वह प्रोफ़ाइल खोलें जिससे आपने इस ब्राउज़र को पेयर किया था; अन्यथा फिर से पेयर करें।",
+    "description": "Popup card text under 'AirNox Wallet does not recognise this browser'."
+  },
+  "status_unpaired_title": {
+    "message": "यह ब्राउज़र पेयर नहीं है",
+    "description": "Popup card title when the desktop app holds no pairing for this browser."
+  },
+  "status_unpaired_detail": {
+    "message": "साइटें कनेक्ट करने के लिए इसे AirNox Wallet से पेयर करें: डेस्कटॉप ऐप पर दिखाया गया कोड टाइप करें।",
+    "description": "Popup card text under 'This browser is not paired'. 'The code' is the pairing code the desktop app shows and the person types in the pairing window."
+  },
+  "status_switch_title": {
+    "message": "AirNox Wallet पर जाएं",
+    "description": "Popup card title when a site's request waits for the person in the desktop app's own window."
+  },
+  "notice_connect": {
+    "message": "AirNox Wallet में $ORIGIN$ से कनेक्ट करने के लिए वॉलेट चुनें।",
+    "description": "Popup card text under 'Switch to AirNox Wallet' for a site that asks to connect. The site's origin is shown whole.",
+    "placeholders": {
+      "origin": {
+        "content": "$1",
+        "example": "https://app.example"
+      }
+    }
+  },
+  "notice_sign": {
+    "message": "AirNox Wallet में $ORIGIN$ के अनुरोध की समीक्षा करें और उसे स्वीकृत करें।",
+    "description": "Popup card text under 'Switch to AirNox Wallet' for a site that asks to sign or send.",
+    "placeholders": {
+      "origin": {
+        "content": "$1",
+        "example": "https://app.example"
+      }
+    }
+  },
+  "notice_review": {
+    "message": "AirNox Wallet में $ORIGIN$ के अनुरोध की समीक्षा करें।",
+    "description": "Popup card text under 'Switch to AirNox Wallet' for a site that asks to add a network or watch a token.",
+    "placeholders": {
+      "origin": {
+        "content": "$1",
+        "example": "https://app.example"
+      }
+    }
+  },
+  "status_ready_title": {
+    "message": "हस्ताक्षर के लिए तैयार",
+    "description": "Popup status title when the desktop app is connected and unlocked. Short."
+  },
+  "status_ready_detail": {
+    "message": "AirNox Wallet डेस्कटॉप ऐप कनेक्ट और अनलॉक है।",
+    "description": "Popup status line under 'Ready to sign'."
+  },
+  "status_locked_title": {
+    "message": "वॉलेट लॉक है",
+    "description": "Popup status title when the desktop app is connected but locked. Short."
+  },
+  "status_locked_detail": {
+    "message": "अनुरोधों को स्वीकृत करने के लिए अपने कंप्यूटर पर AirNox Wallet को अनलॉक करें।",
+    "description": "Popup status line under 'Wallet locked'."
+  },
+  "action_try_again": {
+    "message": "पुनः प्रयास करें",
+    "description": "Button: ask the desktop app again (popup cards and the pairing window). Short."
+  },
+  "action_retry": {
+    "message": "पुनः प्रयास",
+    "description": "Small button beside 'Wallet locked': check the desktop app again. Very short."
+  },
+  "action_retry_aria": {
+    "message": "AirNox Wallet डेस्कटॉप ऐप से कनेक्शन का पुनः प्रयास करें",
+    "description": "Screen-reader label of the Retry / Try again button."
+  },
+  "action_pair": {
+    "message": "पेयर करें",
+    "description": "Button: start pairing this browser with the desktop app by a code. Very short (it sits in a row of the popup)."
+  },
+  "action_pair_again": {
+    "message": "फिर से पेयर करें",
+    "description": "Button: pair this browser again, replacing its pairing. Short."
+  },
+  "action_pair_aria": {
+    "message": "कोड के माध्यम से इस एक्सटेंशन को AirNox Wallet से पेयर करें",
+    "description": "Screen-reader label of the Pair buttons in the popup."
+  },
+  "action_close": {
+    "message": "बंद करें",
+    "description": "Button that closes the pairing window."
+  },
+  "action_save": {
+    "message": "सहेजें",
+    "description": "Button that saves the manual port. 'settings_hint_manual' names it: keep the two the same word."
+  },
+  "action_copy": {
+    "message": "कॉपी करें",
+    "description": "Small button that copies the instance id. Very short."
+  },
+  "action_copied": {
+    "message": "कॉपी हुआ",
+    "description": "The Copy button's text for a moment after the copy. Very short."
+  },
+  "version_update_extension": {
+    "message": "एक्सटेंशन अपडेट करें",
+    "description": "Popup banner title when this extension is older than the desktop app's protocol."
+  },
+  "version_update_desktop": {
+    "message": "डेस्कटॉप ऐप अपडेट करें",
+    "description": "Popup banner title when the desktop app is older than this extension's protocol."
+  },
+  "version_detail": {
+    "message": "कंप्यूटर $DESKTOP$ का उपयोग करता है; यह एक्सटेंशन $EXTENSION$ का उपयोग करता है।",
+    "description": "Popup banner text under an update title: the two protocol versions.",
+    "placeholders": {
+      "desktop": {
+        "content": "$1",
+        "example": "2.2.1"
+      },
+      "extension": {
+        "content": "$2",
+        "example": "2.3.1"
+      }
+    }
+  },
+  "holder_title": {
+    "message": "कोई अन्य web3 वॉलेट इस पेज को नियंत्रित कर रहा है",
+    "description": "Popup banner title when another wallet extension holds the page's provider objects."
+  },
+  "holder_detail": {
+    "message": "इस टैब पर $NETWORKS$ dApp AirNox के बजाय उस वॉलेट से जुड़ते हैं।",
+    "description": "Popup banner text under 'Another web3 wallet controls this page'. The networks are joined by the browser's list rules, e.g. 'TRON and TON'.",
+    "placeholders": {
+      "networks": {
+        "content": "$1",
+        "example": "TRON and TON"
+      }
+    }
+  },
+  "holder_detail_listed": {
+    "message": "इस टैब पर $NETWORKS$ dApp AirNox के बजाय उस वॉलेट से जुड़ते हैं। जो dApp वॉलेट की सूची दिखाता है, वह अब भी AirNox से कनेक्ट हो सकता है।",
+    "description": "The same banner text when Ethereum is among the networks: an Ethereum dApp that lists every wallet (EIP-6963) still offers AirNox.",
+    "placeholders": {
+      "networks": {
+        "content": "$1",
+        "example": "Ethereum and TRON"
+      }
+    }
+  },
+  "theme_auto": {
+    "message": "थीम: सिस्टम के अनुसार",
+    "description": "Tooltip and screen-reader label of the theme button when the popup follows the system's light or dark mode."
+  },
+  "theme_light": {
+    "message": "थीम: लाइट",
+    "description": "Tooltip of the theme button when the light theme is chosen."
+  },
+  "theme_dark": {
+    "message": "थीम: डार्क",
+    "description": "Tooltip of the theme button when the dark theme is chosen."
+  },
+  "row_instance": {
+    "message": "इंस्टेंस",
+    "description": "Popup row label: this extension's instance id (the handle the desktop app pairs with). One word if possible."
+  },
+  "row_instance_copy_aria": {
+    "message": "पूरा इंस्टेंस आईडी कॉपी करें",
+    "description": "Screen-reader label of the Copy button in the Instance row."
+  },
+  "row_port": {
+    "message": "पोर्ट",
+    "description": "Popup row label: the loopback port the desktop app answered on. One word."
+  },
+  "row_port_warn": {
+    "message": "गलत पोर्ट कनेक्शन न होने का एक सामान्य कारण है",
+    "description": "Tooltip of the warning sign beside the port when the desktop app does not answer."
+  },
+  "row_pairing": {
+    "message": "पेयरिंग",
+    "description": "Popup row label: whether this browser is paired with the desktop app. One word if possible."
+  },
+  "pairing_state_unpaired": {
+    "message": "पेयर नहीं",
+    "description": "Value in the Pairing row when this browser holds no pairing key. Short."
+  },
+  "pairing_state_paired": {
+    "message": "पेयर है",
+    "description": "Value in the Pairing row when this browser holds a pairing key. Short."
+  },
+  "settings_aria": {
+    "message": "ट्रांसपोर्ट सेटिंग्स",
+    "description": "Screen-reader label of the popup's connection settings section."
+  },
+  "settings_mode": {
+    "message": "ट्रांसपोर्ट मोड",
+    "description": "Popup setting label: how the extension finds the desktop app (Auto or Manual port)."
+  },
+  "settings_mode_auto": {
+    "message": "ऑटो",
+    "description": "Value of the transport mode button: the extension finds the desktop app on a preset port. Very short."
+  },
+  "settings_mode_manual": {
+    "message": "मैन्युअल",
+    "description": "Value of the transport mode button: the person sets the port. Very short."
+  },
+  "settings_mode_aria": {
+    "message": "ट्रांसपोर्ट मोड: $MODE$। बदलने के लिए क्लिक करें।",
+    "description": "Screen-reader label of the transport mode button.",
+    "placeholders": {
+      "mode": {
+        "content": "$1",
+        "example": "Auto"
+      }
+    }
+  },
+  "settings_manual_port": {
+    "message": "मैन्युअल पोर्ट",
+    "description": "Popup setting label of the manual port field."
+  },
+  "settings_manual_port_aria": {
+    "message": "मैन्युअल लूपबैक पोर्ट",
+    "description": "Screen-reader label of the manual port field."
+  },
+  "settings_hint_manual": {
+    "message": "कंप्यूटर का मैन्युअल पोर्ट सेट करें, फिर \"सहेजें\" दबाएं।",
+    "description": "Hint after switching to Manual. 'Save' is the button's label (action_save): use the same word."
+  },
+  "settings_hint_auto": {
+    "message": "ऑटो: एक्सटेंशन प्रीसेट लूपबैक पोर्ट पर कंप्यूटर को खोजता है।",
+    "description": "Hint after switching to Auto. 'Auto' is the mode button's label (settings_mode_auto)."
+  },
+  "settings_hint_bad_port": {
+    "message": "एक अनप्रिविलेज्ड पोर्ट (1025–65535) दर्ज करें।",
+    "description": "Hint when the typed port is not a number from 1025 to 65535."
+  },
+  "settings_hint_port_set": {
+    "message": "मैन्युअल पोर्ट $PORT$ पर सेट किया गया।",
+    "description": "Hint after a manual port is saved.",
+    "placeholders": {
+      "port": {
+        "content": "$1",
+        "example": "8114"
+      }
+    }
+  },
+  "pairing_window_title": {
+    "message": "AirNox को AirNox Wallet से पेयर करें",
+    "description": "Title of the pairing window (its title bar). AirNox is this extension, AirNox Wallet the desktop app."
+  },
+  "pairing_ready_title": {
+    "message": "इस ब्राउज़र को AirNox Wallet से पेयर करें",
+    "description": "Pairing window title before the person presses Pair."
+  },
+  "pairing_ready_detail": {
+    "message": "\"पेयर करें\" दबाएं, और AirNox Wallet डेस्कटॉप ऐप एक कोड दिखाएगा जिसे यहां टाइप करना है।",
+    "description": "Pairing window text before the person presses Pair. 'Pair' is the button's label (action_pair)."
+  },
+  "pairing_ready_detail_origin": {
+    "message": "$ORIGIN$ ने कनेक्ट करने का अनुरोध किया है, और यह ब्राउज़र AirNox Wallet से पेयर नहीं है। \"पेयर करें\" दबाएं, और डेस्कटॉप ऐप एक कोड दिखाएगा जिसे यहां टाइप करना है।",
+    "description": "The same text when a site's connect opened the pairing window. The site's origin is shown whole.",
+    "placeholders": {
+      "origin": {
+        "content": "$1",
+        "example": "https://app.example"
+      }
+    }
+  },
+  "pairing_starting_title": {
+    "message": "AirNox Wallet से कोड मांगा जा रहा है…",
+    "description": "Pairing window title while the desktop app is asked to show a pairing code."
+  },
+  "pairing_starting_detail": {
+    "message": "यदि वॉलेट लॉक है, तो पहले उसे अनलॉक करें: खुलते ही कोड दिखाई देगा।",
+    "description": "Pairing window text while waiting for the desktop app's code."
+  },
+  "pairing_enter_title": {
+    "message": "AirNox Wallet में दिखाया गया कोड टाइप करें",
+    "description": "Pairing window title while the code field is shown."
+  },
+  "pairing_enter_detail": {
+    "message": "डेस्कटॉप ऐप 16 कैरेक्टर का कोड दिखाता है। इसे केवल यहीं, इसी AirNox विंडो में टाइप करें।",
+    "description": "Pairing window text under the code field's title. Security: the person must type the code only in this window, nowhere else."
+  },
+  "pairing_checking_title": {
+    "message": "कोड की जांच हो रही है…",
+    "description": "Pairing window title while the typed code is checked."
+  },
+  "pairing_paired_title": {
+    "message": "AirNox Wallet से पेयर हो गया",
+    "description": "Pairing window title once pairing succeeded."
+  },
+  "pairing_paired_detail": {
+    "message": "आप इस विंडो को बंद कर सकते हैं।",
+    "description": "Pairing window text once pairing succeeded."
+  },
+  "pairing_code_aria": {
+    "message": "AirNox Wallet में दिखाया गया पेयरिंग कोड",
+    "description": "Screen-reader label of the code field."
+  },
+  "pairing_bad_code_character": {
+    "message": "कोड में केवल अंक और अक्षर होते हैं। डेस्कटॉप ऐप से इसका मिलान करें।",
+    "description": "Pairing window text when the typed code holds a character that is neither a digit nor a letter."
+  },
+  "pairing_bad_code_length": {
+    "message": "कोड में 16 कैरेक्टर होते हैं। डेस्कटॉप ऐप से इसका मिलान करें।",
+    "description": "Pairing window text when the typed code is not 16 characters long."
+  },
+  "pairing_bad_code_check": {
+    "message": "यह दिखाया गया कोड नहीं है: कोई कैरेक्टर गलत है या दो कैरेक्टर आपस में बदल गए हैं। डेस्कटॉप ऐप से इसका मिलान करें।",
+    "description": "Pairing window text when the typed code fails its check character (a typo)."
+  },
+  "pairing_failed_said": {
+    "message": "$SAID$ $DETAIL$",
+    "description": "How a failure's text joins what the desktop app said (in its own words, untranslated) with the extension's own advice. Keep both placeholders; change only the order or the separator your language needs.",
+    "placeholders": {
+      "said": {
+        "content": "$1",
+        "example": "The code did not match."
+      },
+      "detail": {
+        "content": "$2",
+        "example": "Try again for a new code."
+      }
+    }
+  },
+  "pairing_failed_unreachable_title": {
+    "message": "AirNox Wallet से संपर्क नहीं हो सका",
+    "description": "Pairing failure title: no desktop app answered."
+  },
+  "pairing_failed_unreachable_detail": {
+    "message": "डेस्कटॉप ऐप शुरू करें और एक्सटेंशन के पॉपअप में पोर्ट जांचें, फिर पुनः प्रयास करें।",
+    "description": "Pairing failure text under 'Cannot reach AirNox Wallet'."
+  },
+  "pairing_failed_busy_title": {
+    "message": "AirNox Wallet पहले से ही एक प्रॉम्प्ट दिखा रहा है",
+    "description": "Pairing failure title: the desktop app already shows a dialog (often this browser's first attempt)."
+  },
+  "pairing_failed_busy_detail": {
+    "message": "यह इस ब्राउज़र विंडो के पीछे हो सकता है। इसे AirNox Wallet में पूरा करें या रद्द करें, फिर पुनः प्रयास करें।",
+    "description": "Pairing failure text under 'AirNox Wallet is already showing a prompt'."
+  },
+  "pairing_failed_cooldown_title": {
+    "message": "AirNox Wallet ने अभी-अभी एक पेयरिंग अस्वीकार की है",
+    "description": "Pairing failure title: the desktop app makes the next attempt wait after a refused one."
+  },
+  "pairing_failed_cooldown_detail": {
+    "message": "कुछ सेकंड प्रतीक्षा करें, फिर पुनः प्रयास करें।",
+    "description": "Pairing failure text under 'AirNox Wallet just refused a pairing'."
+  },
+  "pairing_failed_locked_title": {
+    "message": "AirNox Wallet लॉक है",
+    "description": "Pairing failure title: the desktop app is locked."
+  },
+  "pairing_failed_locked_detail": {
+    "message": "डेस्कटॉप ऐप को अनलॉक करें, फिर पुनः प्रयास करें। कुछ भी पेयर नहीं हुआ।",
+    "description": "Pairing failure text under 'AirNox Wallet is locked'."
+  },
+  "pairing_failed_unlock_skipped_title": {
+    "message": "अनलॉक छोड़ दिया गया",
+    "description": "Pairing failure title: the person closed the desktop app's unlock dialog."
+  },
+  "pairing_failed_unlock_skipped_detail": {
+    "message": "AirNox Wallet अनलॉक होने के बाद ही कोड दिखाई देता है। इसे अनलॉक करने के लिए पुनः प्रयास करें।",
+    "description": "Pairing failure text under 'The unlock was skipped'."
+  },
+  "pairing_failed_unsupported_title": {
+    "message": "यह AirNox Wallet कोड से पेयर नहीं कर सकता",
+    "description": "Pairing failure title: the desktop app is too old for pairing by code."
+  },
+  "pairing_failed_unsupported_detail": {
+    "message": "डेस्कटॉप ऐप अपडेट करें, फिर पुनः प्रयास करें।",
+    "description": "Pairing failure text under 'This AirNox Wallet cannot pair by code'."
+  },
+  "pairing_failed_incompatible_title": {
+    "message": "AirNox Wallet और एक्सटेंशन मेल नहीं खाते",
+    "description": "Pairing failure title: incompatible protocol versions."
+  },
+  "pairing_failed_incompatible_detail": {
+    "message": "पुराने संस्करण वाले हिस्से को अपडेट करें, फिर पुनः प्रयास करें।",
+    "description": "Pairing failure text under 'AirNox Wallet and the extension do not match'."
+  },
+  "pairing_failed_refused_title": {
+    "message": "AirNox Wallet ने कोड अस्वीकार कर दिया",
+    "description": "Pairing failure title: the desktop app refused the typed code."
+  },
+  "pairing_failed_refused_detail": {
+    "message": "नए कोड के लिए पुनः प्रयास करें।",
+    "description": "Pairing failure text under 'AirNox Wallet refused the code'."
+  },
+  "pairing_failed_malformed_title": {
+    "message": "AirNox Wallet ने अनुरोध अस्वीकार कर दिया",
+    "description": "Pairing failure title: the desktop app could not read the extension's request."
+  },
+  "pairing_failed_malformed_detail": {
+    "message": "पुनः प्रयास करें। यदि यह लगातार विफल होता है, तो एक्सटेंशन अपडेट करें।",
+    "description": "Pairing failure text under 'AirNox Wallet refused the request'."
+  },
+  "pairing_failed_desktop_error_title": {
+    "message": "AirNox Wallet पेयर नहीं कर सका",
+    "description": "Pairing failure title: an error inside the desktop app."
+  },
+  "pairing_failed_desktop_error_detail": {
+    "message": "पुनः प्रयास करें।",
+    "description": "Pairing failure text under 'AirNox Wallet could not pair'."
+  },
+  "pairing_failed_bad_answer_title": {
+    "message": "उत्तर AirNox Wallet की ओर से नहीं था",
+    "description": "Pairing failure title: what answered on the port did not speak like the desktop app."
+  },
+  "pairing_failed_bad_answer_detail": {
+    "message": "कुछ भी पेयर नहीं हुआ। यदि डेस्कटॉप ऐप चल रहा है, तो कोई अन्य प्रोग्राम उसके पोर्ट का उपयोग कर रहा हो सकता है।",
+    "description": "Pairing failure text under 'The answer was not AirNox Wallet’s'."
+  },
+  "pairing_failed_interception_title": {
+    "message": "उत्तर ने कोड की जानकारी सिद्ध नहीं की",
+    "description": "Pairing failure title. Security: what answered did not know the code, so another program may be posing as the desktop app. Not a typo message."
+  },
+  "pairing_failed_interception_detail": {
+    "message": "कुछ भी पेयर नहीं हुआ। जिसने भी उत्तर दिया उसने बिना जाने कोड ले लिया: कोई अन्य प्रोग्राम AirNox Wallet का रूप धारण करने की कोशिश कर रहा हो सकता है। डेस्कटॉप ऐप जांचें, फिर पुनः प्रयास करें।",
+    "description": "Pairing failure text under 'The answer did not prove the code'. Security warning: keep its strength; never soften it into a typo."
+  },
+  "pairing_failed_connection_changed_title": {
+    "message": "AirNox Wallet से कनेक्शन बदल गया",
+    "description": "Pairing failure title: the connection to the desktop app was replaced during pairing."
+  },
+  "pairing_failed_connection_changed_detail": {
+    "message": "कुछ भी पेयर नहीं हुआ। पुनः प्रयास करें।",
+    "description": "Pairing failure text under 'The connection to AirNox Wallet changed'."
+  },
+  "pairing_failed_not_saved_title": {
+    "message": "पेयरिंग सहेजी नहीं जा सकी",
+    "description": "Pairing failure title: the browser refused to store the pairing key."
+  },
+  "pairing_failed_not_saved_detail": {
+    "message": "ब्राउज़र ने कुंजी सहेजने से इनकार कर दिया। नए कोड के साथ पेयर करने के लिए पुनः प्रयास करें।",
+    "description": "Pairing failure text under 'The pairing could not be kept'."
+  },
+  "pairing_failed_no_attempt_title": {
+    "message": "कोई पेयरिंग प्रक्रिया में नहीं है",
+    "description": "Pairing failure title: a code was submitted with no attempt open."
+  },
+  "pairing_failed_no_attempt_detail": {
+    "message": "AirNox Wallet से कोड मांगने के लिए पुनः प्रयास करें।",
+    "description": "Pairing failure text under 'No pairing is in progress'."
+  }
+}
